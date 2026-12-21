@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.ImageBitmap
@@ -47,6 +48,7 @@ fun AppGridItem(
     iconUrl: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    limitReached: Boolean = false,
 ) {
     val context = LocalContext.current
     var icon by remember(packageName) { mutableStateOf<ImageBitmap?>(null) }
@@ -64,7 +66,7 @@ fun AppGridItem(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Box(Modifier.size(80.dp).clip(BrandShapes.medium), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(80.dp).clip(BrandShapes.medium).alpha(if (limitReached) 0.4f else 1f), contentAlignment = Alignment.Center) {
             val bitmap = icon
             when {
                 bitmap != null -> Image(bitmap, contentDescription = appName, modifier = Modifier.size(80.dp), contentScale = ContentScale.Fit)
@@ -83,6 +85,10 @@ fun AppGridItem(
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),
         )
+        if (limitReached) {
+            Text("Waktunya habis, main lagi besok", style = MaterialTheme.typography.labelMedium,
+                color = KidsColors.Accent, textAlign = TextAlign.Center)
+        }
     }
 }
 

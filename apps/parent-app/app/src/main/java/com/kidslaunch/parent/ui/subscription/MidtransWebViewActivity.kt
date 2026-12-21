@@ -10,6 +10,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.webkit.WebSettings
 import androidx.activity.ComponentActivity
+import androidx.activity.addCallback
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.foundation.layout.Column
@@ -49,6 +50,8 @@ class MidtransWebViewActivity : ComponentActivity() {
             finish()
             return
         }
+        // Back sama seperti tombol tutup. onBackPressed() tidak dipanggil lagi di Android 16 dengan targetSdk 36.
+        onBackPressedDispatcher.addCallback(this) { closeAndCheck() }
         setContent {
             ParentTheme {
                 var loading by remember { mutableStateOf(true) }
@@ -98,12 +101,6 @@ class MidtransWebViewActivity : ComponentActivity() {
                 }
             }
         }
-    }
-
-    @Deprecated("Back ditangani sama seperti tombol tutup")
-    override fun onBackPressed() {
-        setResult(Activity.RESULT_OK)
-        super.onBackPressed()
     }
 
     private fun closeAndCheck() {

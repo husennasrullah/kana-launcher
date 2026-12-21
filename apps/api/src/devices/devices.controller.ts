@@ -15,6 +15,7 @@ import { AuthUser } from '../auth/auth.types';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { DeviceAuthGuard } from '../common/guards/device-auth.guard';
 import { JwtAuthGuard } from '../common/guards/jwt.guard';
+import { RateLimit } from '../common/rate-limit/rate-limit.decorator';
 import { DevicesService } from './devices.service';
 import { DeviceUser } from './devices.types';
 import { PairDeviceDto } from './dto/pair-device.dto';
@@ -70,6 +71,7 @@ export class DevicesController {
   // ── Dipanggil Kids Launcher ───────────────────────────────
 
   @Post('pair')
+  @RateLimit({ limit: 30, windowSeconds: 10 * 60, by: 'ip' })
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Pairing device anak dengan kode; mengembalikan deviceId + deviceToken',

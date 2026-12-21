@@ -118,6 +118,10 @@ git push origin main
 
 Pipeline akan: test → build Docker image → push ke GHCR → deploy ke VPS via SSH.
 
+> **Wajib di VPS:** `.env` harus berisi `COMPOSE_FILE=docker-compose.yml` (ditambahkan otomatis oleh `setup-vps.sh`).
+> Tanpa itu, compose ikut memuat `docker-compose.override.yml` untuk dev: port PostgreSQL/Redis terbuka dan nginx mati.
+> Jangan tambahkan baris ini di `.env` lokal.
+
 ### 4. Setup SSL (pertama kali)
 
 ```bash

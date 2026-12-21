@@ -190,6 +190,17 @@ class EnforcementPolicyTest {
     }
 
     @Test
+    fun exhaustedApp_isBroughtHome_withoutReport_andOthersStayAllowed() {
+        fun decide(fg: String, parent: Boolean = false) =
+            EnforcementPolicy.decide(fg, own, allowed, locked = false, parentSessionActive = parent, limitReachedPackages = setOf("com.game", "com.youtube"))
+        assertEquals(EnforcementDecision.BringHome(reportAttempt = false), decide("com.game"))
+        assertEquals(EnforcementDecision.Allow, decide("com.edu"))
+        assertEquals(EnforcementDecision.Allow, decide("com.game", parent = true))
+        // Tidak diizinkan tetap dilaporkan walau jatahnya juga habis
+        assertEquals(EnforcementDecision.BringHome(reportAttempt = true), decide("com.youtube"))
+    }
+
+    @Test
     fun googlePlayServicesActivities_areNotBlanketExempted() {
         assertEquals(EnforcementDecision.BringHome(reportAttempt = true), decide("com.google.android.gms"))
     }

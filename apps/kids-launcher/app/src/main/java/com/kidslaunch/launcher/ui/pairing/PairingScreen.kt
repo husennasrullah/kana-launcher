@@ -17,6 +17,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,6 +41,7 @@ fun PairingScreen(
     onCodeChange: (String) -> Unit,
     onNameChange: (String) -> Unit,
     onSubmit: () -> Unit,
+    onOpenSettings: (() -> Unit)? = null,
 ) {
     KidsSkyBackdrop(Modifier.fillMaxSize()) {
     Column(
@@ -114,6 +116,11 @@ fun PairingScreen(
                 CircularProgressIndicator(Modifier.size(24.dp), color = KidsColors.OnPrimary, strokeWidth = 3.dp)
             } else {
                 Text("Hubungkan HP Anak", style = MaterialTheme.typography.labelLarge)
+            }
+        }
+        if (onOpenSettings != null) {
+            TextButton(onClick = onOpenSettings, modifier = Modifier.padding(top = 8.dp)) {
+                Text("Nanti saja, buka pengaturan HP", color = KidsColors.Accent)
             }
         }
     }

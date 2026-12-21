@@ -1117,6 +1117,23 @@ Belum ada perubahan Device Owner/reset/perizinan paksa, backend atau Parent App.
 
 ---
 
+## Sub-Task 31 — Perbaikan Temuan Review (2026-12-21)
+
+**Status:** [~] kode, build, tes, dan uji Vivo selesai; sisa uji di bawah.
+
+- [x] **Perlindungan tidak lepas karena 401 biasa.** Backend mengirim `code: DEVICE_REMOVED` hanya bila orang tua menghapus device; hanya itu yang memanggil `unpair()`. 401 lain menyimpan `needs_relink`: PIN, aturan, dan whitelist tetap berlaku. Orang tua memasukkan PIN → layar pairing → hubungkan ulang (device lama perlu dihapus dulu di Parent App bila batas paket tercapai).
+- [x] **Rate limit** di Redis (`@RateLimit`): login 10/15 menit per IP+email dan 100/15 menit per IP, register 20/jam, refresh 300/15 menit, pairing 30/10 menit, ubah profil 20/15 menit. Redis mati → request diteruskan. `trust proxy` aktif di production.
+- [x] **Batas harian per app** ditegakkan di kedua service; tile diredupkan. Tidak dilaporkan sebagai percobaan terlarang. EXTEND_TIME tidak menambah batas per app.
+- [x] **deviceToken** dienkripsi Keystore (`KeystoreTokenCipher` bersama), token lama dimigrasikan di tempat.
+- [x] **ESLint** dikonfigurasi; CI tidak lagi gagal karena konfigurasi hilang.
+- [x] **Compose production** memakai `COMPOSE_FILE=docker-compose.yml`; sebelumnya override dev ikut termuat (port DB terbuka, nginx mati).
+- [x] **SDK 36**, `QUERY_ALL_PACKAGES` dihapus, `isMonitoringTool` ditambahkan, Back di layar pembayaran dipindah ke dispatcher. Sisa Play Store: `docs/play-store-readiness.md`.
+- [x] **Git lokal** + `.gitignore`.
+- [x] Uji Vivo V2248/Android 15: token lama menjadi terenkripsi; secret device diganti → PIN/aturan/whitelist tetap ada; Kalkulator batas 1 menit ditarik pulang pada detik ke-71 dan ditolak saat dibuka lagi, Jam tanpa batas tetap terbuka; Settings diblokir dan dilaporkan; sesi Parent bertahan setelah force-stop.
+- [ ] Uji hubungkan ulang lewat PIN sampai pairing baru; Accessibility tanpa `QUERY_ALL_PACKAGES`; Xiaomi/MIUI; Android 16.
+
+---
+
 ## Ringkasan Alur Sistem
 
 ### Pairing Flow (Pertama Kali Setup)

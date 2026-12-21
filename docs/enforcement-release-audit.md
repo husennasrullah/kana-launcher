@@ -83,7 +83,7 @@ Status: **tahan klaim pemblokiran kuat dan rilis produksi sampai matriks inti lu
 Temuan rilis yang harus ditangani sebelum pengajuan, bukan semuanya diubah dalam perbaikan enforcement:
 
 - Accessibility: deklarasi Play Console, video persetujuan/aktivasi/aturan statis, disclosure listing dan privacy policy yang sesuai. Launcher bukan accessibility tool untuk disabilitas; jangan menandai `isAccessibilityTool=true`. Aturan deterministik tidak otomatis mendapat persetujuan Play. Jangan memblokir kontrol keamanan Android atau menyembunyikan pemantauan.
-- `QUERY_ALL_PACKAGES` masih ada. Evaluasi apakah `<queries>` MAIN/LAUNCHER cukup untuk inventory; bila broad visibility tetap diperlukan, siapkan justifikasi dan deklarasi. Data inventori termasuk data sensitif.
+- **[Selesai di Sub-Task 31, lihat `play-store-readiness.md`]** `QUERY_ALL_PACKAGES` masih ada. Evaluasi apakah `<queries>` MAIN/LAUNCHER cukup untuk inventory; bila broad visibility tetap diperlukan, siapkan justifikasi dan deklarasi. Data inventori termasuk data sensitif.
 - Foreground service `specialUse` perlu deklarasi dan bukti fungsi di Console. Notifikasi pemantauan harus jelas; teks notifikasi bukan jaminan proses tidak bisa dimatikan.
 - Audit metadata `isMonitoringTool=child_monitoring` untuk aplikasi pemantau sebelum rilis, disertai pemberitahuan transparan dan kebijakan privasi. Metadata bukan pengganti persetujuan atau izin.
 - Source saat audit masih compile/target SDK 35. Persyaratan Google Play yang diperiksa 2026-11-12 menyebut target 36 untuk aplikasi mobile baru/update. Upgrade toolchain/target dan uji perubahan perilaku sebelum pengajuan; jangan menganggap build SDK35 siap submit.

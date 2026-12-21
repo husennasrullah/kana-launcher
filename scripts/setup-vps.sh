@@ -118,6 +118,13 @@ if [ -f "$PROJECT_DIR/.env.example" ] && [ ! -f "$PROJECT_DIR/.env" ]; then
   warn "PENTING: Edit $PROJECT_DIR/.env dan isi semua nilai sebelum menjalankan docker compose!"
 fi
 
+# Production hanya memakai docker-compose.yml. Tanpa ini compose otomatis memuat
+# docker-compose.override.yml: API mode dev, port PostgreSQL/Redis terbuka, nginx mati.
+if [ -f "$PROJECT_DIR/.env" ] && ! grep -q '^COMPOSE_FILE=' "$PROJECT_DIR/.env"; then
+  printf '\nCOMPOSE_FILE=docker-compose.yml\n' >> "$PROJECT_DIR/.env"
+  log "COMPOSE_FILE=docker-compose.yml ditambahkan ke .env"
+fi
+
 # =============================================================
 # 10. Setup cron job untuk backup database
 # =============================================================

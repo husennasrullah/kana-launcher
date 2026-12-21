@@ -8,6 +8,8 @@ import com.kidslaunch.launcher.domain.ScreenTimeState
 import com.kidslaunch.launcher.service.AppProtectionService
 import com.kidslaunch.launcher.ui.lock.RequestState
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -33,6 +35,8 @@ data class RootUiState(
     val destination: KidsRoute = KidsRoute.LOADING,
     val screenTime: ScreenTimeState = ScreenTimeState.NoLimit,
     val protectionActive: Boolean = false,
+    /** Server menolak token device; orang tua perlu menghubungkan ulang (setelah PIN). */
+    val needsRelink: Boolean = false,
 ) {
     /** Tombol kunci orang tua hanya tampil setelah setup selesai. */
     val showParentLock: Boolean
@@ -64,13 +68,40 @@ class KidsRootViewModel @Inject constructor(
         defaultHomeSelected.value = selected
     }
 
-    private data class Access(val usage: Boolean, val home: Boolean, val protection: Boolean, val basic: Boolean)
+    private data class Access(val usage: Boolean, val home: Boolean, val protection: Boolean, val basic: Boolean,
+        val needsRelink: Boolean, val relinking: Boolean)
 
     private val protection = combine(AppProtectionService.connected, settings.protectionConsent) { connected, consent ->
         connected && consent
     }
-    private val setupAccess = combine(usageAccessGranted, defaultHomeSelected, protection, settings.basicProtectionChosen) { usage, home, active, basic ->
-        Access(usage, home, active, basic)
+    /** true hanya setelah PIN orang tua benar; tidak disimpan supaya anak tidak bisa sampai ke pairing sendiri. */
+    private val relinkRequested = MutableStateFlow(false)
+    private var relinkTimeout: Job? = null
+
+    private val relink = combine(settings.needsRelink, relinkRequested) { needed, requested -> needed to (needed && requested) }
+
+    private val setupAccess = combine(usageAccessGranted, defaultHomeSelected, protection, settings.basicProtectionChosen, relink) { usage, home, active, basic, link ->
+        Access(usage, home, active, basic, needsRelink = link.first, relinking = link.second)
+    }
+
+    init {
+        // Berhasil dihubungkan ulang → penolakan berikutnya harus lewat PIN lagi
+        viewModelScope.launch { settings.needsRelink.collect { needed -> if (!needed) endRelink() } }
+    }
+
+    /** Panggil hanya setelah PIN benar. Tertutup sendiri selama durasi sesi orang tua. */
+    fun startRelink() {
+        relinkRequested.value = true
+        relinkTimeout?.cancel()
+        relinkTimeout = viewModelScope.launch {
+            delay(RELINK_TIMEOUT_MILLIS)
+            relinkRequested.value = false
+        }
+    }
+
+    fun endRelink() {
+        relinkTimeout?.cancel()
+        relinkRequested.value = false
     }
 
     fun acceptProtection(onOpenSettings: () -> Unit) {
@@ -96,8 +127,8 @@ class KidsRootViewModel @Inject constructor(
         setupAccess,
     ) { paired, pinHash, remoteLocked, screenTime, access ->
         val destination = resolveKidsRoute(paired, pinHash, access.usage, access.home, remoteLocked, screenTime,
-            access.protection, access.basic)
-        RootUiState(destination, screenTime, access.protection)
+            access.protection, access.basic, access.relinking)
+        RootUiState(destination, screenTime, access.protection, access.needsRelink)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RootUiState())
 
     /** Pesan dari orang tua yang belum dibaca; null = tidak ada. */
@@ -120,6 +151,8 @@ class KidsRootViewModel @Inject constructor(
     }
 }
 
+private const val RELINK_TIMEOUT_MILLIS = 5 * 60 * 1000L
+
 /** Required setup is derived from current system state, never a persisted "completed" flag. */
 internal fun resolveKidsRoute(
     paired: Boolean,
@@ -130,9 +163,11 @@ internal fun resolveKidsRoute(
     screenTime: ScreenTimeState,
     protectionActive: Boolean = true,
     basicProtectionChosen: Boolean = false,
+    relinking: Boolean = false,
 ): KidsRoute = when {
     !paired -> KidsRoute.PAIRING
     pinHash == null -> KidsRoute.PIN_SETUP
+    relinking -> KidsRoute.PAIRING
     !usageAccess -> KidsRoute.USAGE_ACCESS
     !defaultHome -> KidsRoute.DEFAULT_HOME
     remoteLocked -> KidsRoute.BEDTIME

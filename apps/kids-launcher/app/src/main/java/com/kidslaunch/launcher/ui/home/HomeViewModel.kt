@@ -26,6 +26,8 @@ data class HomeApp(
     val iconUrl: String?,
     val dailyLimitMinutes: Int?,
     val category: AppCategory = AppCategory.LAINNYA,
+    /** Batas harian app ini habis; bisa dimainkan lagi besok. */
+    val limitReached: Boolean = false,
 )
 
 data class HomeUiState(
@@ -50,7 +52,8 @@ class HomeViewModel @Inject constructor(
         repository.observeEnabledApps(),
         repository.screenTimeState(),
         repository.configSyncStatus,
-    ) { name, apps, screenTime, sync ->
+        repository.observeLimitReachedPackages(),
+    ) { name, apps, screenTime, sync, limited ->
         HomeUiState(
             childName = name.orEmpty(),
             apps = apps.map {
@@ -60,6 +63,7 @@ class HomeViewModel @Inject constructor(
                     iconUrl = it.appIconUrl,
                     dailyLimitMinutes = it.dailyLimitMinutes,
                     category = AppCategory.classify(it.packageName, it.appName, androidCategoryOf(it.packageName)),
+                    limitReached = it.packageName in limited,
                 )
             },
             screenTime = screenTime,

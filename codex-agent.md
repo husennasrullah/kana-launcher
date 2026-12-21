@@ -1,6 +1,6 @@
 # Konteks kerja khusus Codex
 
-Terakhir diperbarui: **2026-12-03 — Asia/Jakarta**.
+Terakhir diperbarui: **2026-12-21 — Asia/Jakarta**. Pekerjaan terbaru: Sub-Task 31 di `kids-launcher-saas-plan.md`.
 
 File ini dibuat atas permintaan pemilik untuk menyimpan konteks lintas sesi Codex. Ini catatan proyek, bukan konfigurasi yang otomatis dimuat oleh Codex. Baca bersama `AGENT.md` dan bagian relevan di `kids-launcher-saas-plan.md`. Instruksi terbaru pemilik menjadi acuan jika ada catatan yang bertentangan.
 
@@ -189,7 +189,7 @@ Jalankan dari root proyek. Toolchain yang sudah tersedia:
 ```bash
 JAVA_HOME=/home/husen/Android/jdk \
 ANDROID_HOME=/home/husen/Android/Sdk \
-/home/husen/Android/gradle-8.10.2/bin/gradle \
+apps/kids-launcher/gradlew \
   -p apps/kids-launcher assembleDebug testDebugUnitTest \
   --offline --no-daemon --console=plain
 ```

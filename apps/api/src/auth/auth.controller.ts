@@ -2,6 +2,7 @@ import { Body, Controller, HttpCode, HttpStatus, Post, UseGuards } from '@nestjs
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../common/guards/jwt.guard';
+import { RateLimit } from '../common/rate-limit/rate-limit.decorator';
 import { AuthService } from './auth.service';
 import { AuthUser } from './auth.types';
 import { LoginDto } from './dto/login.dto';
@@ -14,12 +15,17 @@ export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
   @Post('register')
+  @RateLimit({ limit: 20, windowSeconds: 60 * 60, by: 'ip' })
   @ApiOperation({ summary: 'Daftar akun orang tua' })
   register(@Body() dto: RegisterDto) {
     return this.auth.register(dto);
   }
 
   @Post('login')
+  @RateLimit(
+    { limit: 10, windowSeconds: 15 * 60, by: 'ip+email' },
+    { limit: 100, windowSeconds: 15 * 60, by: 'ip' },
+  )
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Login, mendapatkan access + refresh token' })
   login(@Body() dto: LoginDto) {
@@ -27,6 +33,7 @@ export class AuthController {
   }
 
   @Post('refresh')
+  @RateLimit({ limit: 300, windowSeconds: 15 * 60, by: 'ip' })
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Rotate refresh token' })
   refresh(@Body() dto: RefreshTokenDto) {

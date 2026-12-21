@@ -1,6 +1,7 @@
 package com.kidslaunch.launcher.data.local.datastore
 
 import android.content.Context
+import android.util.Log
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
@@ -12,6 +13,7 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -33,15 +35,22 @@ data class PairingInfo(
 @Singleton
 class ChildSettingsDataStore @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val cipher: TokenCipher,
 ) {
     private val store get() = context.childSettingsStore
 
     val deviceId: Flow<String?> = store.data.map { it[KEY_DEVICE_ID] }
-    val deviceToken: Flow<String?> = store.data.map { it[KEY_DEVICE_TOKEN] }
+    val deviceToken: Flow<String?> = store.data.map { cipher.decrypt(it[KEY_DEVICE_TOKEN]) }
     val deviceName: Flow<String?> = store.data.map { it[KEY_DEVICE_NAME] }
 
-    /** Sudah dipasangkan bila deviceId dan deviceToken ada. */
+    /**
+     * Sudah dipasangkan bila deviceId dan deviceToken ada. Sengaja tidak mendekripsi token: kunci Keystore
+     * yang hilang tidak boleh terbaca sebagai "belum pairing" karena itu mematikan perlindungan.
+     */
     val isPaired: Flow<Boolean> = store.data.map { it[KEY_DEVICE_ID] != null && it[KEY_DEVICE_TOKEN] != null }
+
+    /** Server menolak token device ini; aturan lokal tetap berlaku sampai orang tua menghubungkan ulang. */
+    val needsRelink: Flow<Boolean> = store.data.map { it[KEY_NEEDS_RELINK] ?: false }
 
     /** Hash PIN orang tua (untuk keluar dari mode anak). null = PIN belum dibuat. */
     val pinHash: Flow<String?> = store.data.map { it[KEY_PIN_HASH] }
@@ -83,8 +92,31 @@ class ChildSettingsDataStore @Inject constructor(
         store.edit {
             it[KEY_DEVICE_ID] = info.deviceId
             it[KEY_DEVICE_NAME] = info.deviceName
-            it[KEY_DEVICE_TOKEN] = info.deviceToken
+            it[KEY_DEVICE_TOKEN] = encryptOrPlain(info.deviceToken)
+            it.remove(KEY_NEEDS_RELINK)
         }
+    }
+
+    suspend fun setNeedsRelink(value: Boolean) {
+        if (needsRelink.first() == value) return
+        store.edit { it[KEY_NEEDS_RELINK] = value }
+    }
+
+    /** Enkripsi token dari versi lama di tempat; pairing dan PIN tidak berubah. */
+    suspend fun migrateLegacyToken() {
+        val current = store.data.first()[KEY_DEVICE_TOKEN] ?: return
+        if (cipher.isEncrypted(current)) return
+        store.edit { p ->
+            p[KEY_DEVICE_TOKEN]?.takeUnless(cipher::isEncrypted)?.let { p[KEY_DEVICE_TOKEN] = encryptOrPlain(it) }
+        }
+    }
+
+    /** Keystore sebagian HP bisa gagal. Token polos (dicoba lagi saat app mulai) lebih baik daripada pairing gagal. */
+    private fun encryptOrPlain(token: String): String = try {
+        cipher.encrypt(token)
+    } catch (e: Exception) {
+        Log.w("ChildSettings", "Keystore gagal; token belum terenkripsi", e)
+        token
     }
 
     suspend fun savePinHash(hash: String) {
@@ -157,7 +189,7 @@ class ChildSettingsDataStore @Inject constructor(
         store.edit { it[KEY_LAST_SYNC_AT] = epochMillis }
     }
 
-    /** Hapus semua data (mis. device dihapus orang tua → server membalas 401). */
+    /** Hapus semua data (hanya saat server memastikan device dihapus orang tua). */
     suspend fun clearAll() {
         store.edit { it.clear() }
     }
@@ -166,6 +198,7 @@ class ChildSettingsDataStore @Inject constructor(
         val KEY_DEVICE_ID = stringPreferencesKey("device_id")
         val KEY_DEVICE_NAME = stringPreferencesKey("device_name")
         val KEY_DEVICE_TOKEN = stringPreferencesKey("device_token")
+        val KEY_NEEDS_RELINK = booleanPreferencesKey("needs_relink")
         val KEY_PIN_HASH = stringPreferencesKey("pin_hash")
         val KEY_SCREEN_TIME_JSON = stringPreferencesKey("screen_time_rules_json")
         val KEY_LAST_SYNC_AT = longPreferencesKey("last_sync_at")

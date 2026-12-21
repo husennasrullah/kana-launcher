@@ -154,7 +154,7 @@ fun HomeScreen(state: HomeUiState, onAppClick: (HomeApp) -> Unit, modifier: Modi
                     }
                 } else {
                     items(selected.second, key = { it.packageName }) { app ->
-                        AppGridItem(app.appName, app.packageName, app.iconUrl, { onAppClick(app) })
+                        AppGridItem(app.appName, app.packageName, app.iconUrl, { onAppClick(app) }, limitReached = app.limitReached)
                     }
                 }
             }

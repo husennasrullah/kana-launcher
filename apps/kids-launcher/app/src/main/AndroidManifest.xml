@@ -4,10 +4,6 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <!-- List semua app terpasang untuk layar pilihan/whitelist -->
-    <uses-permission
-        android:name="android.permission.QUERY_ALL_PACKAGES"
-        tools:ignore="QueryAllPackagesPermission" />
     <!-- Start otomatis setelah HP restart -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Usage tracking service -->
@@ -21,6 +17,28 @@
         android:name="android.permission.PACKAGE_USAGE_STATS"
         tools:ignore="ProtectedPermissions" />
 
+    <!-- Pengganti QUERY_ALL_PACKAGES: cukup app yang bisa dibuka anak, launcher lain, keyboard, dan
+         panggilan darurat. App tanpa ikon tetap ditangani di AppProtectionService. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
+        </intent>
+        <intent>
+            <action android:name="android.view.InputMethod" />
+        </intent>
+        <intent>
+            <action android:name="com.android.phone.EmergencyDialer.DIAL" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.DIAL_EMERGENCY" />
+        </intent>
+    </queries>
+
     <application
         android:name=".KidsLauncherApp"
         android:allowBackup="false"
@@ -29,6 +47,9 @@
         android:roundIcon="@mipmap/brand_launcher_child"
         android:supportsRtl="true"
         android:theme="@style/Theme.KidsLauncher">
+
+        <!-- Wajib Google Play untuk aplikasi pemantau anak -->
+        <meta-data android:name="isMonitoringTool" android:value="child_monitoring" />
 
         <!-- HOME + DEFAULT membuat app ini muncul sebagai pilihan home screen -->
         <activity

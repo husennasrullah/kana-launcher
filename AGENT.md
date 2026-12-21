@@ -335,6 +335,7 @@ Update status di sini setiap kali sub-task selesai. Selalu update juga status di
 | 28 | Pemilih Launcher Setelah PIN Orang Tua | ✅ PIN benar membuka ACTION_HOME_SETTINGS dengan fallback Settings; build + 67 tes lolos; terpasang Xiaomi/checksum cocok; PIN fisik belum dimasukkan agent |
 | 29 | Audit Enforcement dan Kesiapan Rilis | 🟡 Accessibility opt-in + disclosure/mode dasar, detektor Activity dan antrean laporan diperbaiki; debug/release + 76 tes + lintDebug lolos (65 warning); APK Xiaomi terpasang/checksum cocok; Settings/WhatsApp biasa ditarik Home, whitelist/offline lolos; force-stop mematikan izin (sudah diaktifkan ulang pemilik); pemilik menilai cukup bagus sementara; notifikasi fisik/reboot/OEM lain belum, lihat docs/enforcement-release-audit.md |
 | 30 | Parent App: Laporan, Sinkronisasi, UI dan Keamanan | 🟡 kode selesai; 44 unit test + build debug/release + lintDebug lolos (15 warning, 0 error); APK debug terpasang ulang di Vivo USB/checksum cocok; token lama terenkripsi tanpa logout; fixture Beranda/Laporan ditinjau di Vivo termasuk font scale 1,5×; multi-perangkat nyata dan pembayaran nyata belum diuji, lihat plan Sub-Task 30 |
+| 31 | Perbaikan Temuan Review: Perlindungan, Rate Limit, Batas per App, Enkripsi, CI, SDK 36 | 🟡 kode selesai; 78 Jest + 81/44 tes Android, build debug/release, lint 0 error; diuji di Vivo Android 15; alur hubungkan ulang lewat PIN, Accessibility tanpa QUERY_ALL_PACKAGES, dan Xiaomi belum diuji; lihat plan Sub-Task 31 |
 
 ---
 
@@ -382,7 +383,7 @@ Update status di sini setiap kali sub-task selesai. Selalu update juga status di
 4. **Satu sub-task per giliran.** Setelah selesai, update status di tabel bagian 10 DAN di `kids-launcher-saas-plan.md`. Jangan edit sub-task yang sudah done; fitur tambahan dibuat sebagai sub-task baru.
 5. **Todo list (`update_todo_list`) tidak boleh menghapus item `[x]`.** Selalu sertakan semua item lama.
 6. **Pengguna berbahasa Indonesia, gaya santai.** Balas dalam Bahasa Indonesia.
-7. `.gitignore` tidak bisa ditulis lewat tool (diblokir pola ignore). Folder ini **bukan repo git**.
+7. `.gitignore` tidak bisa ditulis lewat tool (diblokir pola ignore). Sejak 2026-12-21 folder ini repo git lokal (branch `main`, tanpa remote) dan `.gitignore` sudah ada.
 8. Edit dokumen panjang: `apply_diff` multi-baris sering gagal mencocokkan. Pakai `search_and_replace` untuk potongan satu baris, dan selalu cek nomor baris dengan `grep` dulu.
 
 ---
@@ -426,7 +427,7 @@ Dua container dev **dibiarkan menyala selama development**. Pemilik akan menyuru
 ### Belum teruji / utang teknis
 - `POST /subscription/create` dengan `MIDTRANS_SERVER_KEY` sandbox asli (butuh kunci dari pemilik).
 - Pengiriman FCM sungguhan dan status `DELIVERED` (butuh service account Firebase).
-- **Tidak ada konfigurasi ESLint** di `apps/api/`; script `lint` di `package.json` akan gagal di CI (`pr-check.yml`). Belum diperbaiki.
+- ESLint: `apps/api/.eslintrc.js` (Sub-Task 31). `npm run lint` hanya memeriksa; `npm run lint:fix` memperbaiki.
 - `SubscriptionGuard` / `@RequireTier()` sudah ada tapi belum dipakai endpoint mana pun.
 - Kids Launcher belum pernah dijalankan di emulator/HP; baru lolos `assembleDebug`. Firebase belum aktif: `apps/kids-launcher/app/google-services.json` belum ada (dari Firebase Console, jangan di-commit).
 - Keputusan Sub-Task 9: PIN di-hash PBKDF2-HMAC-SHA256 (100k iterasi, salt acak) dan disimpan hanya lokal di DataStore, tidak dikirim ke server (kolom `ChildDevice.pinHash` di backend tidak dipakai). `deviceToken` belum dienkripsi di DataStore (utang teknis, bisa diganti Keystore/EncryptedPrefs nanti).
@@ -437,11 +438,11 @@ Dua container dev **dibiarkan menyala selama development**. Pemilik akan menyuru
 ### Belum teruji / utang teknis (Parent App, Sub-Task 11-16)
 - Semua UI (Kids Launcher & Parent) belum pernah dijalankan/dilihat; grafik Vico belum dirender; seluruh alur ke API sungguhan (login, pairing, command, usage) belum diuji end-to-end.
 - FCM butuh `google-services.json` tiap app + service account di backend. `GET/PATCH /users/me` baru diuji dengan mock Prisma. Midtrans butuh `MIDTRANS_SERVER_KEY` sandbox; backend tidak mengirim `callbacks.finish`, jadi Parent App hanya polling `/subscription` setelah WebView ditutup.
-- Token (`deviceToken` & token Parent) belum dienkripsi di DataStore; belum Device Owner (kiosk keras); `dailyLimitMinutes` per-app belum ditegakkan.
+- Belum Device Owner (kiosk keras). Enkripsi token dan batas per app selesai di Sub-Task 30/31.
 - Kartu dashboard menampilkan "app paling sering hari ini" (backend tidak punya "app aktif saat ini"); sisa waktu di Parent App belum memperhitungkan EXTEND_TIME lokal; sync usage tiap 15 menit (batas WorkManager), bukan 5; package name saran app belum diverifikasi ke Play Store.
 
 ### Toolchain Android (terpasang di home, tanpa sudo)
-- JDK 17 di `~/Android/jdk`, SDK di `~/Android/Sdk` (platform 35, build-tools 35.0.0 + 34.0.0 dipasang otomatis oleh AGP), Gradle 8.10.2 di `~/Android/gradle-8.10.2`. JDK bawaan sistem (11) tidak dipakai.
+- JDK 17 di `~/Android/jdk`, SDK di `~/Android/Sdk` (platform 35 dan 36, build-tools 35.0.0 + 34.0.0 dipasang otomatis oleh AGP), Gradle 8.11.1 lewat `./gradlew` (wajib sejak AGP 8.10.1; `~/Android/gradle-8.10.2` tidak bisa dipakai lagi). JDK bawaan sistem (11) tidak dipakai.
 - Build (jaringan lambat; build pertama ±20 menit, jalankan di background):
   ```bash
   cd apps/kids-launcher && export JAVA_HOME=$HOME/Android/jdk ANDROID_HOME=$HOME/Android/Sdk
@@ -500,7 +501,7 @@ Status mesin (dicek 2026-11-03): emulator **belum** terpasang (`~/Android/Sdk/em
 - **Izin:** Usage Access (layar `UsageAccessScreen`, dicek di `onResume`), `POST_NOTIFICATIONS`. `ParentSession` (5 menit) mengizinkan orang tua keluar dari launcher; di-`end()` saat `HomeActivity.onResume`.
 - **Teruji:** logika murni (UsageSessionTracker, CommandInterpreter, EnforcementPolicy, ScreenTimeExtend) + kompilasi, total 50 unit test.
 - **Belum teruji di device:** foreground detection, tarik-pulang (batasan background activity start Android 10+ bisa menggagalkan), FCM sungguhan (butuh `google-services.json` + service account), BootReceiver, WorkManager, UI visual.
-- **Utang teknis:** `deviceToken` belum dienkripsi; "Minta Izin" masih lewat `/device/blocked-attempt`; `dailyLimitMinutes` per-app belum ditegakkan; belum Device Owner; belum ada ESLint di API.
+- **Utang teknis:** "Minta Izin" masih lewat `/device/blocked-attempt`; belum Device Owner.
 
 ### Catatan Parent App (Sub-Task 11–16)
 - **Lokasi/paket:** `apps/parent-app/`, package `com.kidslaunch.parent`. Pola sama dengan Kids Launcher (Hilt, Retrofit, DataStore, `:android-shared` lewat `projectDir`). Grafik memakai Vico `compose-m3:2.0.2`.

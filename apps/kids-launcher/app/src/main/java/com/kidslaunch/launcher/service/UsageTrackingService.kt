@@ -57,6 +57,7 @@ class UsageTrackingService : Service() {
     @Volatile private var screenTime: ScreenTimeState = ScreenTimeState.NoLimit
     @Volatile private var remoteLocked = false
     @Volatile private var allowedPackages: Set<String> = emptySet()
+    @Volatile private var limitReachedPackages: Set<String> = emptySet()
     @Volatile private var lastBlockedReport: Pair<String, Long>? = null
     @Volatile private var overSyncDone = false
 
@@ -86,6 +87,7 @@ class UsageTrackingService : Service() {
         settings.isPaired.onEach { paired -> if (!paired) stopSelf() }.launchIn(scope)
         settings.isRemoteLocked.onEach { remoteLocked = it }.launchIn(scope)
         repository.observeAllowedPackages().onEach { allowedPackages = it }.launchIn(scope)
+        repository.observeLimitReachedPackages().onEach { limitReachedPackages = it }.launchIn(scope)
         repository.screenTimeState().onEach(::onScreenTimeChanged).launchIn(scope)
 
         scope.launch { trackLoop() }
@@ -126,6 +128,7 @@ class UsageTrackingService : Service() {
             allowedPackages = allowedPackages,
             locked = locked,
             parentSessionActive = parentActive,
+            limitReachedPackages = limitReachedPackages,
         )
         if (decision is EnforcementDecision.BringHome) {
             bringHome()

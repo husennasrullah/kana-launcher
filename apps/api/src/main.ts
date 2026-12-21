@@ -10,6 +10,10 @@ import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
 
+  // Di production API hanya bisa dicapai lewat Nginx (satu proxy), jadi IP asli klien ada di
+  // X-Forwarded-For. Tanpa ini semua request tampak dari IP Nginx dan rate limit kena bersama.
+  if (process.env.NODE_ENV === 'production') app.set('trust proxy', 1);
+
   // Bounded inventory snapshots can exceed Express default 100 KB.
   app.useBodyParser('json', { limit: '512kb' });
 

@@ -27,13 +27,16 @@ export class HttpExceptionFilter implements ExceptionFilter {
         ? exception.getResponse()
         : { message: 'Internal server error' };
 
-    const message =
-      typeof exceptionResponse === 'object' &&
-      'message' in (exceptionResponse as object)
-        ? Array.isArray((exceptionResponse as any).message)
-          ? (exceptionResponse as any).message[0]
-          : (exceptionResponse as any).message
-        : 'Something went wrong';
+    const rawMessage: unknown =
+      typeof exceptionResponse === 'string'
+        ? exceptionResponse
+        : 'message' in exceptionResponse
+          ? exceptionResponse.message
+          : 'Something went wrong';
+    const message = Array.isArray(rawMessage) ? rawMessage[0] : rawMessage;
+
+    // Kode mesin opsional, mis. DEVICE_REMOVED, supaya klien tidak menebak dari teks pesan
+    const code = (exceptionResponse as { code?: unknown }).code;
 
     if (status >= 500) {
       this.logger.error(
@@ -46,6 +49,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
       success: false,
       data: null,
       message,
+      ...(typeof code === 'string' ? { code } : {}),
       statusCode: status,
       timestamp: new Date().toISOString(),
       path: request.url,

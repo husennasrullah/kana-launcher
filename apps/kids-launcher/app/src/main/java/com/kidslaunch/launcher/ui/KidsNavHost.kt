@@ -91,7 +91,16 @@ fun KidsNavHost(
             composable(KidsRoute.PAIRING.route) {
                 val vm: PairingViewModel = hiltViewModel()
                 val state by vm.state.collectAsStateWithLifecycle()
-                PairingScreen(state, vm::onCodeChange, vm::onNameChange, vm::submit)
+                PairingScreen(
+                    state, vm::onCodeChange, vm::onNameChange, vm::submit,
+                    // Hanya ada saat menghubungkan ulang (PIN sudah benar), bukan pada pairing pertama
+                    onOpenSettings = if (root.needsRelink) {
+                        {
+                            rootViewModel.endRelink()
+                            onParentUnlocked()
+                        }
+                    } else null,
+                )
             }
             composable(KidsRoute.PIN_SETUP.route) {
                 val vm: PinSetupViewModel = hiltViewModel()
@@ -155,7 +164,7 @@ fun KidsNavHost(
                 onCancel = { showUnlock = false },
                 onUnlocked = {
                     showUnlock = false
-                    onParentUnlocked()
+                    if (root.needsRelink) rootViewModel.startRelink() else onParentUnlocked()
                 },
             )
         }

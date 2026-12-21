@@ -4,6 +4,9 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
 import com.kidslaunch.launcher.data.local.entity.UsageEventEntity
+import kotlinx.coroutines.flow.Flow
+
+data class PackageUsage(val packageName: String, val seconds: Long)
 
 @Dao
 interface UsageEventDao {
@@ -24,6 +27,14 @@ interface UsageEventDao {
             "WHERE eventType = 'APP_CLOSE' AND occurredAtMillis >= :fromMillis AND occurredAtMillis < :toMillis",
     )
     suspend fun sumDurationSeconds(fromMillis: Long, toMillis: Long): Long
+
+    /** Seperti [sumDurationSeconds] tetapi per app; memancarkan ulang setiap ada event baru. */
+    @Query(
+        "SELECT packageName, SUM(durationSeconds) AS seconds FROM usage_events " +
+            "WHERE eventType = 'APP_CLOSE' AND occurredAtMillis >= :fromMillis AND occurredAtMillis < :toMillis " +
+            "GROUP BY packageName",
+    )
+    fun observeSecondsByPackage(fromMillis: Long, toMillis: Long): Flow<List<PackageUsage>>
 
     /** Hapus event yang sudah ter-sync dan lebih lama dari batas, agar DB lokal tidak membengkak. */
     @Query("DELETE FROM usage_events WHERE synced = 1 AND occurredAtMillis < :beforeMillis")

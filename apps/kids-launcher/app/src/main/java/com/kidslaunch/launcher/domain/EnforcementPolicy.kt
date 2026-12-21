@@ -11,7 +11,7 @@ sealed interface EnforcementDecision {
  * Memutuskan apa yang dilakukan ketika app tertentu berada di depan. Murni, tanpa Android.
  *
  * Urutan: tak ada app / sesi orang tua aktif → boleh; launcher sendiri atau komponen sistem → boleh;
- * terkunci (remote lock, jatah habis, di luar jam) → tarik pulang; tidak ada di whitelist → tarik pulang + lapor.
+ * terkunci (remote lock, jatah habis, di luar jam) atau jatah app itu habis → tarik pulang; tidak ada di whitelist → tarik pulang + lapor.
  */
 object EnforcementPolicy {
 
@@ -30,10 +30,15 @@ object EnforcementPolicy {
         allowedPackages: Set<String>,
         locked: Boolean,
         parentSessionActive: Boolean,
+        limitReachedPackages: Set<String> = emptySet(),
     ): EnforcementDecision {
         if (foregroundPackage == null || parentSessionActive) return EnforcementDecision.Allow
         if (foregroundPackage == ownPackage || foregroundPackage in SYSTEM_ALLOWED) return EnforcementDecision.Allow
         if (locked) return EnforcementDecision.BringHome(reportAttempt = false)
+        // App ini diizinkan orang tua, hanya jatahnya habis: bukan percobaan membuka app terlarang
+        if (foregroundPackage in allowedPackages && foregroundPackage in limitReachedPackages) {
+            return EnforcementDecision.BringHome(reportAttempt = false)
+        }
         if (foregroundPackage !in allowedPackages) return EnforcementDecision.BringHome(reportAttempt = true)
         return EnforcementDecision.Allow
     }

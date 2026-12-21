@@ -91,6 +91,8 @@ jobs:
           script: |
             set -e
             cd /opt/kids-saas
+            # Tanpa ini compose ikut memuat docker-compose.override.yml (mode dev, port DB terbuka, tanpa nginx)
+            export COMPOSE_FILE=docker-compose.yml
 
             echo "Pulling latest images..."
             docker compose pull api

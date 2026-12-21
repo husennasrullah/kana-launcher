@@ -182,6 +182,10 @@ class HomeActivity : ComponentActivity() {
     }
 
     private fun openApp(app: HomeApp) {
+        if (app.limitReached) {
+            Toast.makeText(this, "Waktu ${app.appName} hari ini sudah habis", Toast.LENGTH_SHORT).show()
+            return
+        }
         val intent = packageManager.getLaunchIntentForPackage(app.packageName)
         if (intent == null) {
             Toast.makeText(this, "${app.appName} belum terpasang", Toast.LENGTH_SHORT).show()

@@ -15,6 +15,7 @@ import com.kidslaunch.launcher.data.repository.KidsRepository
 import com.kidslaunch.launcher.domain.EnforcementDecision
 import com.kidslaunch.launcher.domain.EnforcementPolicy
 import com.kidslaunch.launcher.domain.ScreenTimeState
+import com.kidslaunch.launcher.domain.looksLikeActivityOfHiddenPackage
 import com.kidslaunch.launcher.ui.HomeActivity
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
@@ -42,7 +43,7 @@ class AppProtectionService : AccessibilityService() {
     private var lastReport: Pair<String, Long>? = null
     private val reporter by lazy { BlockedAttemptReporter(scope) { repository.reportBlockedAttempt(it) } }
 
-    private data class Policy(val enabled: Boolean, val allowed: Set<String>, val locked: Boolean)
+    private data class Policy(val enabled: Boolean, val allowed: Set<String>, val limited: Set<String>, val locked: Boolean)
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -52,8 +53,8 @@ class AppProtectionService : AccessibilityService() {
         }
         scope.launch {
             combine(authorized, repository.observeAllowedPackages(), settings.isRemoteLocked,
-                repository.screenTimeState()) { enabled, apps, remote, time ->
-                Policy(enabled, apps, remote || time is ScreenTimeState.Over || time is ScreenTimeState.Bedtime)
+                repository.screenTimeState(), repository.observeLimitReachedPackages()) { enabled, apps, remote, time, limited ->
+                Policy(enabled, apps, limited, remote || time is ScreenTimeState.Over || time is ScreenTimeState.Bedtime)
             }.collect {
                 policy = it
                 enforce()
@@ -78,11 +79,17 @@ class AppProtectionService : AccessibilityService() {
             @Suppress("DEPRECATION")
             packageManager.getActivityInfo(component, 0)
         } catch (_: PackageManager.NameNotFoundException) {
-            return
+            // Known package without such an activity: a dialog or popup. Hidden package: decide by class name.
+            if (isPackageVisible(pkg) || !looksLikeActivityOfHiddenPackage(cls)) return
         }
         foreground = pkg
         enforce(component)
     }
+
+    private fun isPackageVisible(pkg: String): Boolean = try {
+        packageManager.getApplicationInfo(pkg, 0)
+        true
+    } catch (_: PackageManager.NameNotFoundException) { false }
 
     private fun enforce(component: ComponentName? = null) {
         val state = policy ?: return // Wait for local cached rules; never use an uninitialized empty whitelist.
@@ -94,7 +101,8 @@ class AppProtectionService : AccessibilityService() {
             foreground = null
             return
         }
-        val decision = EnforcementPolicy.decide(pkg, packageName, state.allowed, state.locked, ParentSession.isActive)
+        val decision = EnforcementPolicy.decide(pkg, packageName, state.allowed, state.locked,
+            ParentSession.isActive, state.limited)
         if (decision !is EnforcementDecision.BringHome) return
         val now = SystemClock.elapsedRealtime()
         if (now - lastHomeAttempt < RETRY_MILLIS) return

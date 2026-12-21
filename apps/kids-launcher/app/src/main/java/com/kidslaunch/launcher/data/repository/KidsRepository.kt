@@ -21,6 +21,7 @@ import com.kidslaunch.launcher.data.remote.dto.SyncUsageRequest
 import com.kidslaunch.launcher.data.remote.dto.UpdateFcmTokenRequest
 import com.kidslaunch.launcher.data.remote.dto.UsageEventRequest
 import com.kidslaunch.launcher.data.local.entity.UsageEventEntity
+import com.kidslaunch.launcher.domain.AuthFailure
 import com.kidslaunch.launcher.domain.CommandEffect
 import com.kidslaunch.launcher.domain.CommandInterpreter
 import com.kidslaunch.launcher.domain.TrackedEvent
@@ -30,9 +31,12 @@ import com.kidslaunch.launcher.domain.ScreenTimeCalculator
 import com.kidslaunch.launcher.domain.ScreenTimeRule
 import com.kidslaunch.launcher.domain.ScreenTimeState
 import com.kidslaunch.launcher.domain.WIB
+import com.kidslaunch.launcher.domain.appsOverDailyLimit
+import com.kidslaunch.launcher.domain.classifyAuthFailure
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -40,6 +44,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -56,7 +62,7 @@ import kotlin.coroutines.resume
 data class ConfigSyncStatus(val syncing: Boolean = false, val error: String? = null)
 
 /** Error yang pesannya aman ditampilkan langsung ke pengguna. */
-class UserFacingException(message: String, val unauthorized: Boolean = false) : Exception(message)
+class UserFacingException(message: String, val authFailure: AuthFailure = AuthFailure.NONE) : Exception(message)
 
 @Singleton
 class KidsRepository @Inject constructor(
@@ -94,8 +100,8 @@ class KidsRepository @Inject constructor(
         }
     }
 
-    /** Dipanggil saat server membalas 401 (device dihapus orang tua): kembali ke layar pairing. */
-    suspend fun unpair() {
+    /** Hanya untuk [AuthFailure.DEVICE_REMOVED]: menghapus PIN dan aturan, jadi perlindungan ikut lepas. */
+    private suspend fun unpair() {
         settings.clearAll()
         whitelistDao.clear()
     }
@@ -122,7 +128,8 @@ class KidsRepository @Inject constructor(
                 settings.saveLastSyncAt(System.currentTimeMillis())
             }
             _configSyncStatus.value = ConfigSyncStatus(error = result.exceptionOrNull()?.message)
-            if ((result.exceptionOrNull() as? UserFacingException)?.unauthorized == true) unpair()
+            handleAuthFailure(result)
+            if (result.isSuccess) settings.setNeedsRelink(false)
             result
         } finally {
             _configSyncStatus.value = _configSyncStatus.value.copy(syncing = false)
@@ -206,7 +213,7 @@ class KidsRepository @Inject constructor(
         }
         usageDao.deleteSyncedBefore(System.currentTimeMillis() - RETENTION_MILLIS)
         total
-    }.also { handleUnauthorized(it) }
+    }.also { handleAuthFailure(it) }
 
     /** Kirim ulang FCM token terbaru (mis. setelah Firebase aktif atau token berganti). */
     suspend fun pushFcmToken(): Result<Unit> = safeCall {
@@ -239,7 +246,7 @@ class KidsRepository @Inject constructor(
         // Ack selalu dicoba, juga untuk command yang sudah ditangani (idempotent di server)
         api.ackCommand(id)
         Unit
-    }.also { handleUnauthorized(it) }
+    }.also { handleAuthFailure(it) }
 
     /** Fallback bila FCM tidak sampai: ambil command PENDING/DELIVERED lalu eksekusi berurutan. */
     suspend fun pollPendingCommands(): Result<Int> = safeCall {
@@ -249,7 +256,7 @@ class KidsRepository @Inject constructor(
             if (executeCommand(cmd.id, cmd.commandType, cmd.payload).isSuccess) executed++
         }
         executed
-    }.also { handleUnauthorized(it) }
+    }.also { handleAuthFailure(it) }
 
     // ---- Pemblokiran app ----
 
@@ -259,14 +266,37 @@ class KidsRepository @Inject constructor(
             apps.map { it.packageName }.toSet() - blocked
         }
 
+    /** App yang batas harian per-app-nya habis hari ini (WIB). */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun observeLimitReachedPackages(): Flow<Set<String>> =
+        ticker(TICK_MILLIS).map { ZonedDateTime.now(WIB).toLocalDate() }.distinctUntilChanged()
+            .flatMapLatest { day ->
+                combine(
+                    whitelistDao.observeEnabled(),
+                    usageDao.observeSecondsByPackage(
+                        fromMillis = day.atStartOfDay(WIB).toInstant().toEpochMilli(),
+                        toMillis = day.plusDays(1).atStartOfDay(WIB).toInstant().toEpochMilli(),
+                    ),
+                ) { apps, usage ->
+                    appsOverDailyLimit(
+                        limitsMinutes = apps.associate { it.packageName to it.dailyLimitMinutes },
+                        usedSeconds = usage.associate { it.packageName to it.seconds },
+                    )
+                }
+            }.distinctUntilChanged()
+
     /** Lapor ke orang tua bahwa anak mencoba membuka [packageName] yang tidak diizinkan. */
     suspend fun reportBlockedAttempt(packageName: String): Result<Unit> = safeCall {
         api.reportBlockedAttempt(BlockedAttemptRequest(packageName))
         Unit
     }
 
-    private suspend fun handleUnauthorized(result: Result<*>) {
-        if ((result.exceptionOrNull() as? UserFacingException)?.unauthorized == true) unpair()
+    private suspend fun handleAuthFailure(result: Result<*>) {
+        when ((result.exceptionOrNull() as? UserFacingException)?.authFailure) {
+            AuthFailure.DEVICE_REMOVED -> unpair()
+            AuthFailure.TOKEN_REJECTED -> settings.setNeedsRelink(true)
+            AuthFailure.NONE, null -> Unit
+        }
     }
 
     // ---- Lapor ke orang tua ----
@@ -294,18 +324,20 @@ class KidsRepository @Inject constructor(
 
     private fun toUserFacing(e: Throwable): UserFacingException = when (e) {
         is UserFacingException -> e
-        is HttpException -> UserFacingException(
-            serverMessage(e) ?: "Terjadi kesalahan (${e.code()})",
-            unauthorized = e.code() == 401,
-        )
+        is HttpException -> {
+            // errorBody hanya bisa dibaca sekali
+            val body = runCatching { e.response()?.errorBody()?.string() }.getOrNull()
+            val failure = classifyAuthFailure(e.code(), body)
+            val message = if (failure == AuthFailure.TOKEN_REJECTED) RELINK_MESSAGE else serverMessage(body)
+            UserFacingException(message ?: "Terjadi kesalahan (${e.code()})", failure)
+        }
         is IOException -> UserFacingException("Tidak bisa terhubung ke server. Cek koneksi internet.")
         else -> UserFacingException(e.message ?: "Terjadi kesalahan")
     }
 
     /** Error server berbentuk `{ success:false, message, statusCode, ... }`. */
-    private fun serverMessage(e: HttpException): String? = runCatching {
-        val body = e.response()?.errorBody()?.string().orEmpty()
-        (JsonParser.parseString(body) as? JsonObject)?.get("message")?.asString
+    private fun serverMessage(body: String?): String? = runCatching {
+        (JsonParser.parseString(body.orEmpty()) as? JsonObject)?.get("message")?.asString
     }.getOrNull()
 
     private fun ticker(periodMillis: Long): Flow<Unit> = flow {
@@ -319,6 +351,7 @@ class KidsRepository @Inject constructor(
         const val TICK_MILLIS = 30_000L
         const val SYNC_BATCH = 500
         const val RETENTION_MILLIS = 7L * 24 * 60 * 60 * 1000
+        const val RELINK_MESSAGE = "HP ini perlu dihubungkan ulang. Orang tua: ketuk tombol kunci dan masukkan PIN."
         const val FCM_PLACEHOLDER = "no-fcm-token"
     }
 }
