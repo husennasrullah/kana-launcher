@@ -1,0 +1,198 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================
+// ENUMS
+// ============================================================
+
+enum SubscriptionTier {
+  FREE
+  PREMIUM
+  FAMILY
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  PENDING
+  CANCELED
+  PAST_DUE
+  EXPIRED
+}
+
+enum CommandType {
+  LOCK_NOW
+  UNLOCK
+  SEND_MESSAGE
+  EXTEND_TIME
+  BLOCK_APP
+}
+
+enum CommandStatus {
+  PENDING
+  DELIVERED
+  EXECUTED
+  FAILED
+}
+
+enum UsageEventType {
+  APP_OPEN
+  APP_CLOSE
+  DEVICE_LOCK
+  DEVICE_UNLOCK
+}
+
+// ============================================================
+// MODELS
+// ============================================================
+
+model User {
+  id                    String            @id @default(uuid())
+  email                 String            @unique
+  name                  String
+  passwordHash          String
+  subscriptionTier      SubscriptionTier  @default(FREE)
+  subscriptionExpiresAt DateTime?
+  fcmToken              String?           // FCM token device orang tua, untuk notifikasi
+  createdAt             DateTime          @default(now())
+  updatedAt             DateTime          @updatedAt
+
+  // Relations
+  childDevices  ChildDevice[]
+  subscriptions Subscription[]
+  pairingCodes  PairingCode[]
+
+  @@map("users")
+}
+
+model ChildDevice {
+  id          String    @id @default(uuid())
+  parentUserId String
+  deviceName  String
+  fcmToken    String?
+  installedApps Json?
+  installedAppsSyncedAt DateTime?
+  pinHash     String?
+  isActive    Boolean   @default(true)
+  lastSeenAt  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  // Relations
+  parent          User              @relation(fields: [parentUserId], references: [id], onDelete: Cascade)
+  whitelistedApps WhitelistedApp[]
+  screenTimeRules ScreenTimeRule[]
+  usageEvents     UsageEvent[]
+  remoteCommands  RemoteCommand[]
+
+  @@map("child_devices")
+}
+
+model WhitelistedApp {
+  id                String   @id @default(uuid())
+  childDeviceId     String
+  packageName       String
+  appName           String
+  appIconUrl        String?
+  dailyLimitMinutes Int?     // NULL = tidak ada limit per-app
+  isEnabled         Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  // Relations
+  device ChildDevice @relation(fields: [childDeviceId], references: [id], onDelete: Cascade)
+
+  @@unique([childDeviceId, packageName])
+  @@map("whitelisted_apps")
+}
+
+model ScreenTimeRule {
+  id                    String   @id @default(uuid())
+  childDeviceId         String
+  dayOfWeek             Int      // 0 = Minggu, 1 = Senin, ..., 6 = Sabtu
+  allowedFrom           String   // Format "HH:mm" e.g. "08:00"
+  allowedUntil          String   // Format "HH:mm" e.g. "20:00"
+  totalDailyLimitMinutes Int     // Total menit yang boleh dipakai per hari
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  // Relations
+  device ChildDevice @relation(fields: [childDeviceId], references: [id], onDelete: Cascade)
+
+  @@unique([childDeviceId, dayOfWeek])
+  @@map("screen_time_rules")
+}
+
+model UsageEvent {
+  id              String         @id @default(uuid())
+  childDeviceId   String
+  packageName     String
+  durationSeconds Int            @default(0)
+  eventType       UsageEventType
+  createdAt       DateTime       @default(now())
+
+  // Relations
+  device ChildDevice @relation(fields: [childDeviceId], references: [id], onDelete: Cascade)
+
+  @@index([childDeviceId, createdAt])
+  @@index([childDeviceId, packageName, createdAt])
+  @@map("usage_events")
+}
+
+model RemoteCommand {
+  id            String        @id @default(uuid())
+  childDeviceId String
+  commandType   CommandType
+  payload       Json?         // e.g. { "message": "Makan dulu!" } or { "packageName": "com.youtube" }
+  status        CommandStatus @default(PENDING)
+  createdAt     DateTime      @default(now())
+  deliveredAt   DateTime?
+  executedAt    DateTime?
+
+  // Relations
+  device ChildDevice @relation(fields: [childDeviceId], references: [id], onDelete: Cascade)
+
+  @@index([childDeviceId, status])
+  @@map("remote_commands")
+}
+
+model Subscription {
+  id               String             @id @default(uuid())
+  userId           String
+  plan             SubscriptionTier
+  midtransOrderId  String             @unique
+  snapToken        String?
+  currentPeriodEnd DateTime?
+  status           SubscriptionStatus @default(PENDING)
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+  @@map("subscriptions")
+}
+
+model PairingCode {
+  id        String   @id @default(uuid())
+  userId    String
+  code      String   @unique
+  expiresAt DateTime
+  isUsed    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([code])
+  @@map("pairing_codes")
+}

@@ -1,0 +1,33 @@
+# Rahasia
+.env
+.env.*
+!.env.example
+google-services.json
+*service-account*.json
+*.jks
+*.keystore
+keystore.properties
+certbot/
+
+# Node
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+*.log
+
+# Android / Gradle
+.gradle/
+.kotlin/
+build/
+local.properties
+captures/
+*.apk
+*.aab
+.cxx/
+
+# IDE / OS
+.idea/
+*.iml
+.DS_Store
+__pycache__/

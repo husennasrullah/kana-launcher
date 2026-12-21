@@ -1,0 +1,56 @@
+package com.kidslaunch.launcher.data.remote
+
+import com.kidslaunch.launcher.data.remote.dto.ApiResponse
+import com.kidslaunch.launcher.data.remote.dto.BlockedAttemptRequest
+import com.kidslaunch.launcher.data.remote.dto.PairRequest
+import com.kidslaunch.launcher.data.remote.dto.PairResponse
+import com.kidslaunch.launcher.data.remote.dto.RemoteCommandDto
+import com.kidslaunch.launcher.data.remote.dto.ScreenTimeRuleDto
+import com.kidslaunch.launcher.data.remote.dto.SyncUsageRequest
+import com.kidslaunch.launcher.data.remote.dto.SyncUsageResponse
+import com.kidslaunch.launcher.data.remote.dto.UpdateFcmTokenRequest
+import com.kidslaunch.launcher.data.remote.dto.WhitelistedAppDto
+import retrofit2.http.PUT
+import com.kidslaunch.launcher.data.remote.dto.SyncInstalledAppsRequest
+import com.kidslaunch.launcher.data.remote.dto.InstalledAppsSyncResult
+import retrofit2.http.Body
+import retrofit2.http.GET
+import retrofit2.http.PATCH
+import retrofit2.http.POST
+import retrofit2.http.Path
+
+/**
+ * Endpoint yang dipakai Kids Launcher. Semuanya memakai device token (Bearer) kecuali [pair];
+ * header Authorization ditambahkan oleh `DeviceAuthInterceptor`.
+ */
+interface ApiService {
+
+    @PUT("device/installed-apps")
+    suspend fun syncInstalledApps(@Body body: SyncInstalledAppsRequest): ApiResponse<InstalledAppsSyncResult>
+
+    /** Tanpa auth. */
+    @POST("devices/pair")
+    suspend fun pair(@Body body: PairRequest): ApiResponse<PairResponse>
+
+    @PATCH("devices/me/fcm-token")
+    suspend fun updateFcmToken(@Body body: UpdateFcmTokenRequest): ApiResponse<Unit>
+
+    @GET("device/apps")
+    suspend fun getWhitelist(): ApiResponse<List<WhitelistedAppDto>>
+
+    @GET("device/screen-time")
+    suspend fun getScreenTimeRules(): ApiResponse<List<ScreenTimeRuleDto>>
+
+    /** Maks 500 event per request. */
+    @POST("usage")
+    suspend fun syncUsage(@Body body: SyncUsageRequest): ApiResponse<SyncUsageResponse>
+
+    @GET("device/commands/pending")
+    suspend fun getPendingCommands(): ApiResponse<List<RemoteCommandDto>>
+
+    @PATCH("device/commands/{commandId}/ack")
+    suspend fun ackCommand(@Path("commandId") commandId: String): ApiResponse<Unit>
+
+    @POST("device/blocked-attempt")
+    suspend fun reportBlockedAttempt(@Body body: BlockedAttemptRequest): ApiResponse<Unit>
+}

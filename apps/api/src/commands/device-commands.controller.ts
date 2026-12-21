@@ -1,0 +1,29 @@
+import { Controller, Get, HttpCode, HttpStatus, Param, Patch, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { DeviceAuthGuard } from '../common/guards/device-auth.guard';
+import { DeviceUser } from '../devices/devices.types';
+import { CommandsService } from './commands.service';
+
+/** Endpoint untuk Kids Launcher (device token). */
+@ApiTags('Commands')
+@ApiBearerAuth('JWT')
+@UseGuards(DeviceAuthGuard)
+@Controller('device/commands')
+export class DeviceCommandsController {
+  constructor(private readonly commands: CommandsService) {}
+
+  @Get('pending')
+  @ApiOperation({ summary: 'Kids Launcher: ambil command yang belum dieksekusi (fallback FCM)' })
+  pending(@CurrentUser() device: DeviceUser) {
+    return this.commands.getPendingCommands(device.deviceId);
+  }
+
+  @Patch(':commandId/ack')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Kids Launcher: tandai command sudah dieksekusi' })
+  async ack(@CurrentUser() device: DeviceUser, @Param('commandId') commandId: string) {
+    await this.commands.acknowledgeCommand(device.deviceId, commandId);
+    return null;
+  }
+}

@@ -1,0 +1,87 @@
+name: PR Check
+
+on:
+  pull_request:
+    branches:
+      - main
+      - develop
+
+jobs:
+  lint-and-test:
+    name: Lint & Test — API
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: kidslaunch_test
+          POSTGRES_USER: test_user
+          POSTGRES_PASSWORD: test_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: apps/api/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+        working-directory: apps/api
+
+      - name: Run lint
+        run: npm run lint
+        working-directory: apps/api
+
+      - name: Run type check
+        run: npm run build -- --noEmit 2>/dev/null || npx tsc --noEmit
+        working-directory: apps/api
+
+      - name: Run Prisma generate
+        run: npx prisma generate
+        working-directory: apps/api
+        env:
+          DATABASE_URL: postgresql://test_user:test_password@localhost:5432/kidslaunch_test
+
+      - name: Run Prisma migrate (test DB)
+        run: npx prisma migrate deploy
+        working-directory: apps/api
+        env:
+          DATABASE_URL: postgresql://test_user:test_password@localhost:5432/kidslaunch_test
+
+      - name: Run unit tests
+        run: npm run test -- --coverage
+        working-directory: apps/api
+        env:
+          DATABASE_URL: postgresql://test_user:test_password@localhost:5432/kidslaunch_test
+          REDIS_URL: redis://localhost:6379
+          JWT_SECRET: test_jwt_secret_for_ci
+          JWT_REFRESH_SECRET: test_refresh_secret_for_ci
+
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-report
+          path: apps/api/coverage/

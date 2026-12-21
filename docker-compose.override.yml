@@ -1,0 +1,36 @@
+# Override untuk local development
+# File ini otomatis dipakai oleh docker compose saat development
+# Jangan di-deploy ke production
+
+version: '3.8'
+
+services:
+  api:
+    build:
+      context: ./apps/api
+      target: development
+    volumes:
+      - ./apps/api:/app
+      - /app/node_modules
+    environment:
+      - NODE_ENV=development
+    command: npm run start:dev
+    ports:
+      - '3000:3000'   # expose langsung untuk dev tanpa nginx
+
+  postgres:
+    ports:
+      - '5432:5432'   # expose untuk akses dari host (TablePlus, DBeaver, dll)
+
+  redis:
+    ports:
+      - '6379:6379'   # expose untuk akses dari host (RedisInsight, dll)
+
+  # Matikan nginx & certbot di local dev — akses API langsung via port 3000
+  nginx:
+    profiles:
+      - production
+
+  certbot:
+    profiles:
+      - production

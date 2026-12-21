@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Hanya debug: izinkan http ke backend lokal (emulator -> 10.0.2.2). Release wajib https. -->
+    <application android:usesCleartextTraffic="true">
+        <!-- Visual review only: fixtures, no account or network access. Excluded from release. -->
+        <activity android:name=".ParentUiReviewActivity" android:label="UI Review · Data Contoh" android:exported="true" />
+    </application>
+</manifest>

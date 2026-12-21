@@ -1,0 +1,3 @@
+<resources>
+    <item name="ic_stat_tracking" type="drawable">@drawable/brand_notification</item>
+</resources>
