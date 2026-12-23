@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsBoolean, IsInt, IsOptional, Max, Min } from 'class-validator';
+import { AppCategory } from '@prisma/client';
+import { IsBoolean, IsEnum, IsInt, IsOptional, Max, Min, ValidateIf } from 'class-validator';
 
 export class UpdateAppDto {
   @ApiProperty({ required: false, description: 'Aktif/nonaktifkan app tanpa menghapusnya' })
@@ -17,4 +18,9 @@ export class UpdateAppDto {
   @Min(1)
   @Max(1440)
   dailyLimitMinutes?: number | null;
+
+  @ApiProperty({ enum: AppCategory, required: false, description: 'AUTO = ditebak Kana Launcher' })
+  @ValidateIf((_o, value) => value !== undefined)
+  @IsEnum(AppCategory)
+  category?: AppCategory;
 }

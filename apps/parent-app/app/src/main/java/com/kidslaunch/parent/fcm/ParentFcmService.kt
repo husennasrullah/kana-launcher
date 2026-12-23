@@ -23,7 +23,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * Menerima notifikasi dari backend: `DAILY_LIMIT_REACHED` dan `BLOCKED_APP_ATTEMPT`
+ * Menerima notifikasi dari backend: `DAILY_LIMIT_REACHED`, `BLOCKED_APP_ATTEMPT`, dan `TIME_REQUEST`
  * (field `type` di data payload; `notification.title/body` dari server).
  *
  * Saat app di background FCM menampilkan notifikasi sendiri; method ini hanya terpanggil saat

@@ -8,6 +8,7 @@ import com.kidslaunch.parent.data.repository.SubscriptionRepository
 import com.kidslaunch.parent.data.repository.WhitelistRepository
 import com.kidslaunch.parent.domain.isAtAppLimit
 import com.kidslaunch.parent.ui.navigation.Screen
+import com.kidslaunch.shared.AppCategory
 import com.kidslaunch.shared.SubscriptionTier
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.async
@@ -28,6 +29,7 @@ data class WhitelistUiState(
     /** Pesan galat aksi (toggle/hapus) untuk snackbar. */
     val actionError: String? = null,
     val busy: Boolean = false,
+    val icons: Map<String, String> = emptyMap(),
 ) {
     val atLimit: Boolean get() = isAtAppLimit(tier, apps.size)
 }
@@ -46,6 +48,10 @@ class WhitelistViewModel @Inject constructor(
 
     /** Dipanggil saat layar terlihat (juga setelah kembali dari AddApp). */
     suspend fun refresh() {
+        viewModelScope.launch {
+            val icons = repository.getIcons(deviceId)
+            if (icons.isNotEmpty()) _state.update { it.copy(icons = icons) }
+        }
         val (apps, tier) = coroutineScope {
             val a = async { repository.getApps(deviceId) }
             val t = async { subscriptions.getStatus() }
@@ -67,10 +73,20 @@ class WhitelistViewModel @Inject constructor(
     }
 
     fun toggle(app: WhitelistedAppDto, enabled: Boolean) = act {
-        repository.setEnabled(deviceId, app.id, enabled).map { updated ->
-            _state.update { s -> s.copy(apps = s.apps.map { if (it.id == updated.id) updated else it }) }
-        }
+        repository.setEnabled(deviceId, app.id, enabled).map(::replace)
     }
+
+    /** [category] null = otomatis. */
+    fun setCategory(app: WhitelistedAppDto, category: AppCategory?) = act {
+        repository.setCategory(deviceId, app.id, category).map(::replace)
+    }
+
+    fun setLimit(app: WhitelistedAppDto, minutes: Int?) = act {
+        repository.setLimit(deviceId, app.id, minutes).map(::replace)
+    }
+
+    private fun replace(updated: WhitelistedAppDto) =
+        _state.update { s -> s.copy(apps = s.apps.map { if (it.id == updated.id) updated else it }) }
 
     fun delete(app: WhitelistedAppDto) = act {
         repository.delete(deviceId, app.id).map {

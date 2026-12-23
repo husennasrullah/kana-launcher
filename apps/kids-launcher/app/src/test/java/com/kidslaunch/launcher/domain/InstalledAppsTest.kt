@@ -6,7 +6,7 @@ import org.junit.Test
 class InstalledAppsTest {
     @Test fun `exclude home launchers and deduplicate activity aliases`() {
         val result = installedAppInventory(listOf(
-            LaunchableApp("com.miui.home", "Home"), LaunchableApp("com.kidslaunch.launcher", "Kids Launcher"),
+            LaunchableApp("com.miui.home", "Home"), LaunchableApp("com.kidslaunch.launcher", "Kana Launcher"),
             LaunchableApp("com.example.app", "Reader"), LaunchableApp("com.example.app", "Reader shortcut"),
         ), setOf("com.miui.home", "com.kidslaunch.launcher"))
         assertEquals(listOf(LaunchableApp("com.example.app", "Reader")), result)

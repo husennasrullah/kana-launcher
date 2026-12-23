@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -54,9 +55,9 @@ fun RegisterScreen(
         Column(
             Modifier.fillMaxSize().padding(padding).padding(24.dp).imePadding().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
+            horizontalAlignment = Alignment.Start,
         ) {
-            BrandLockup("Orang Tua")
+            BrandLockup("Kana Parent", Modifier.fillMaxWidth())
             Spacer(Modifier.height(20.dp))
             FamilyBanner("Langkah awal yang baik", "Bangun kebiasaan digital sehat bersama keluarga.", illustrated = true)
             Spacer(Modifier.height(24.dp))
@@ -78,7 +79,7 @@ fun RegisterScreen(
                         password = true, imeAction = ImeAction.Done, enabled = !state.loading,
                     )
                     AuthSubmitButton("Daftar", state.loading) { onRegister(name, email, password, confirm) }
-                    TextButton(onClick = onGoLogin, enabled = !state.loading) { Text("Sudah punya akun? Masuk") }
+                    TextButton(onClick = onGoLogin, enabled = !state.loading, modifier = androidx.compose.ui.Modifier.fillMaxWidth()) { Text("Sudah punya akun? Masuk", style = MaterialTheme.typography.labelLarge) }
                 }
             }
         }

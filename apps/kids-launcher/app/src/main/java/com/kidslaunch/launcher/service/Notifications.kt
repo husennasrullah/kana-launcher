@@ -19,7 +19,7 @@ object Notifications {
             "Pemantauan waktu layar",
             NotificationManager.IMPORTANCE_LOW,
         ).apply {
-            description = "Notifikasi tetap agar Kids Launcher tidak dimatikan sistem"
+            description = "Notifikasi tetap agar Kana Launcher tidak dimatikan sistem"
             setShowBadge(false)
         }
         manager.createNotificationChannel(channel)
@@ -29,11 +29,11 @@ object Notifications {
         val text = if (needsUsageAccess) {
             "Izin Usage Access belum diberikan. Minta orang tua mengaktifkannya."
         } else {
-            "Kids Launcher sedang menjaga waktu layar"
+            "Kana Launcher sedang menjaga waktu layar"
         }
         return NotificationCompat.Builder(context, CHANNEL_TRACKING)
             .setSmallIcon(R.drawable.ic_stat_tracking)
-            .setContentTitle("Kids Launcher aktif")
+            .setContentTitle("Kana Launcher aktif")
             .setContentText(text)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setOngoing(true)

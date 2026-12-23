@@ -32,7 +32,7 @@ internal suspend fun <T> apiCall(block: suspend () -> T): Result<T> = withContex
 
 /** Ambil `data` dari response; `success=false` atau data kosong dianggap error. */
 internal fun <T> ApiResponse<T>.requireData(): T =
-    data ?: throw UserFacingException(message ?: "Respons server kosong")
+    data ?: throw UserFacingException(message ?: "Terjadi gangguan. Coba lagi sebentar.")
 
 internal fun Throwable.toUserFacing(): UserFacingException = when (this) {
     is UserFacingException -> this
@@ -40,7 +40,7 @@ internal fun Throwable.toUserFacing(): UserFacingException = when (this) {
         serverMessage(this) ?: "Terjadi kesalahan (${code()})",
         statusCode = code(),
     )
-    is IOException -> UserFacingException("Tidak bisa terhubung ke server. Cek koneksi internet.")
+    is IOException -> UserFacingException("Tidak bisa terhubung. Cek koneksi internet kamu.")
     else -> UserFacingException(message ?: "Terjadi kesalahan")
 }
 

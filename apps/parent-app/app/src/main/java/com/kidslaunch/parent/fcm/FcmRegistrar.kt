@@ -38,7 +38,7 @@ class FcmRegistrar @Inject constructor(
 
     private suspend fun fetchToken(): String? = suspendCancellableCoroutine { cont ->
         FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
-            cont.resume(task.result?.takeIf { task.isSuccessful && it.isNotBlank() })
+            cont.resume(task.takeIf { it.isSuccessful }?.result?.takeIf { it.isNotBlank() })
         }
     }
 }

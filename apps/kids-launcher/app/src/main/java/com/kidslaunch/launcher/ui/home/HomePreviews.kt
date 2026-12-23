@@ -2,7 +2,7 @@ package com.kidslaunch.launcher.ui.home
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
-import com.kidslaunch.launcher.domain.AppCategory
+import com.kidslaunch.shared.AppCategory
 import com.kidslaunch.launcher.domain.ScreenTimeState
 import com.kidslaunch.launcher.ui.theme.KidsTheme
 

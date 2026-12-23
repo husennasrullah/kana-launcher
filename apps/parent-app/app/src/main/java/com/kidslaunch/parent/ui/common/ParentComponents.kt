@@ -1,123 +1,259 @@
 package com.kidslaunch.parent.ui.common
 
-import com.kidslaunch.shared.brand.BrandButton as Button
-import com.kidslaunch.shared.brand.BrandShapes
 import androidx.compose.foundation.Image
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.layout.ContentScale
-import com.kidslaunch.parent.R
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kidslaunch.parent.R
 import com.kidslaunch.parent.ui.theme.ParentColors
 
-/** Insets are owned by the destination Scaffold; the navigation host consumes its own bottom inset. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ParentTopBar(title: String, onBack: (() -> Unit)? = null) {
-    TopAppBar(
-        title = { Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
-        navigationIcon = { if (onBack != null) IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, "Kembali")
-        } },
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = ParentColors.Background),
+fun ParentSurface(
+    modifier: Modifier = Modifier,
+    color: Color = ParentColors.Card,
+    shape: Shape = RoundedCornerShape(20.dp),
+    brush: Brush? = null,
+    borderColor: Color? = null,
+    onClick: (() -> Unit)? = null,
+    enabled: Boolean = true,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    Box(
+        modifier.shadow(5.dp, shape, ambientColor = ParentColors.Ink.copy(alpha = .12f),
+            spotColor = ParentColors.Ink.copy(alpha = .19f))
+            .clip(shape)
+            .then(if (brush == null) Modifier.background(color) else Modifier.background(brush))
+            .then(if (borderColor != null) Modifier.border(1.dp, borderColor, shape) else Modifier)
+            .then(if (onClick != null) Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick) else Modifier),
+        propagateMinConstraints = true,
+        content = content,
     )
 }
 
+enum class ButtonTone(val container: Color, val content: Color) {
+    Primary(ParentColors.Accent, ParentColors.Ink),
+    Dark(ParentColors.Night, ParentColors.Cream),
+    Soft(ParentColors.Peach, ParentColors.Ink),
+    Light(ParentColors.Card, ParentColors.Ink),
+    Danger(ParentColors.Rose, ParentColors.Red),
+}
+
 @Composable
-fun ParentCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Surface(modifier.fillMaxWidth(), shape = BrandShapes.large, color = Color.White,
-        border = BorderStroke(1.dp, ParentColors.Border)) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
+fun ParentButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    tone: ButtonTone = ButtonTone.Primary,
+    compact: Boolean = false,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val alpha = if (enabled) 1f else .45f
+    ParentSurface(
+        modifier, color = tone.container.copy(alpha = if (enabled) 1f else .55f),
+        brush = if (tone == ButtonTone.Primary && enabled) Brush.verticalGradient(listOf(ParentColors.AccentLight, ParentColors.Accent)) else null,
+        shape = RoundedCornerShape(18.dp),
+        borderColor = if (tone == ButtonTone.Soft && enabled) ParentColors.AccentLight else null,
+        onClick = onClick, enabled = enabled,
+    ) {
+        CompositionLocalProvider(
+            LocalContentColor provides tone.content.copy(alpha = alpha),
+            LocalTextStyle provides MaterialTheme.typography.labelLarge.copy(fontSize = if (compact) 14.sp else 15.sp),
+        ) {
+            Row(
+                Modifier.align(Alignment.Center).heightIn(min = if (compact) 44.dp else 48.dp)
+                    .padding(horizontal = if (compact) 16.dp else 22.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically, content = content,
+            )
+        }
+    }
+}
+
+/** Spinner kecil yang mengikuti warna isi tombol. */
+@Composable
+fun ButtonSpinner() = CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.5.dp, color = LocalContentColor.current)
+
+// ---------------------------------------------------------------------------------------------
+// Kerangka layar
+// ---------------------------------------------------------------------------------------------
+
+/** Insets are owned by the destination Scaffold; the navigation host consumes its own bottom inset. */
+@Composable
+fun ParentTopBar(title: String, onBack: (() -> Unit)? = null) {
+    Row(
+        Modifier.fillMaxWidth().background(ParentColors.Paper)
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+            .heightIn(min = 60.dp).padding(start = if (onBack == null) 20.dp else 12.dp, end = 20.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (onBack != null) IconButton(onClick = onBack) {
+            ParentSurface(shape = CircleShape) {
+                Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, "Kembali", Modifier.size(20.dp), tint = ParentColors.Ink)
+                }
+            }
+        }
+        Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
     }
 }
 
 @Composable
-fun IconBadge(icon: ImageVector, modifier: Modifier = Modifier, tint: Color = ParentColors.Primary) {
-    Surface(modifier.size(48.dp), shape = RoundedCornerShape(16.dp), color = tint.copy(alpha = .09f)) {
-        Box(contentAlignment = Alignment.Center) { Icon(icon, null, Modifier.size(24.dp), tint = tint) }
-    }
+fun SectionLabel(text: String, modifier: Modifier = Modifier) {
+    Text(text, style = MaterialTheme.typography.titleMedium, modifier = modifier.semantics { heading() })
 }
 
 @Composable
-fun InitialBadge(name: String, modifier: Modifier = Modifier) {
-    Surface(modifier.size(48.dp), shape = androidx.compose.foundation.shape.CircleShape, color = ParentColors.Tint) {
-        Box(contentAlignment = Alignment.Center) {
-            Text(name.trim().take(1).uppercase().ifEmpty { "A" }, style = MaterialTheme.typography.titleLarge, color = ParentColors.Primary)
+fun SectionIntro(title: String, description: String, modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+        Text(description, style = MaterialTheme.typography.bodyMedium, color = ParentColors.TextMuted)
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Kartu
+// ---------------------------------------------------------------------------------------------
+
+@Composable
+fun ParentCard(
+    modifier: Modifier = Modifier,
+    color: Color = ParentColors.Card,
+    onClick: (() -> Unit)? = null,
+    contentPadding: PaddingValues = PaddingValues(14.dp),
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    ParentSurface(modifier.fillMaxWidth(), color = color, onClick = onClick) {
+        Column(Modifier.fillMaxWidth().padding(contentPadding), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
+    }
+}
+
+/** Blok navy malam untuk angka atau pesan terpenting di layar. */
+@Composable
+fun HeroCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+    ParentSurface(modifier.fillMaxWidth(), color = ParentColors.Night, onClick = onClick,
+        brush = Brush.linearGradient(listOf(ParentColors.Night, Color(0xFF1B344C), Color(0xFF14283E)))) {
+        CompositionLocalProvider(LocalContentColor provides ParentColors.Cream) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
         }
     }
 }
 
 @Composable
-fun SectionIntro(title: String, description: String, modifier: Modifier = Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Text(title, style = MaterialTheme.typography.titleLarge)
-        Text(description, style = MaterialTheme.typography.bodyMedium, color = ParentColors.TextMuted)
+fun Pill(text: String, modifier: Modifier = Modifier, container: Color = ParentColors.Peach, content: Color = ParentColors.Ink) {
+    Surface(modifier, shape = CircleShape, color = container) {
+        Text(text, Modifier.padding(horizontal = 10.dp, vertical = 4.dp), style = MaterialTheme.typography.labelMedium, color = content)
+    }
+}
+
+@Composable
+fun IconBadge(icon: ImageVector, modifier: Modifier = Modifier, tint: Color = ParentColors.Ink, container: Color = ParentColors.Peach) {
+    Surface(modifier.size(48.dp), shape = RoundedCornerShape(12.dp), color = container) {
+        Box(contentAlignment = Alignment.Center) { Icon(icon, null, Modifier.fillMaxSize(.52f), tint = tint) }
+    }
+}
+
+@Composable
+fun InitialBadge(name: String, modifier: Modifier = Modifier, container: Color = ParentColors.Peach, content: Color = ParentColors.Ink) {
+    Surface(modifier.size(48.dp), shape = CircleShape, color = container) {
+        BoxWithConstraints(contentAlignment = Alignment.Center) {
+            Text(name.trim().take(1).uppercase().ifEmpty { "A" }, color = content,
+                style = MaterialTheme.typography.titleLarge.copy(fontSize = (maxWidth.value * .44f).sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Black))
+        }
+    }
+}
+
+/** Ikon asli kiriman HP anak; huruf awal bila belum ada atau rusak. */
+@Composable
+fun AppIconBadge(name: String, icon: String?, modifier: Modifier = Modifier) {
+    val bitmap = remember(icon) {
+        icon?.let {
+            runCatching {
+                val bytes = android.util.Base64.decode(it, android.util.Base64.DEFAULT)
+                android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+            }.getOrNull()
+        }
+    }
+    Box(modifier.size(44.dp).clip(RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+        if (bitmap == null) {
+            Box(Modifier.fillMaxSize().background(ParentColors.Sky), contentAlignment = Alignment.Center) {
+                Text(name.trim().take(1).uppercase().ifEmpty { "A" }, style = MaterialTheme.typography.titleSmall)
+            }
+        } else {
+            Image(bitmap, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+        }
     }
 }
 
 @Composable
 fun EmptyPanel(title: String, description: String, icon: ImageVector = Icons.Default.Phone,
     actionLabel: String? = null, onAction: (() -> Unit)? = null, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        IconBadge(icon, Modifier.size(64.dp))
-        Text(title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+    Column(modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        IconBadge(icon, Modifier.size(72.dp), container = ParentColors.Sky)
+        Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
         Text(description, color = ParentColors.TextMuted, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
-        if (actionLabel != null && onAction != null) Button(onClick = onAction, modifier = Modifier.heightIn(min = 48.dp)) { Text(actionLabel) }
+        if (actionLabel != null && onAction != null) ParentButton(onClick = onAction, modifier = Modifier.padding(top = 6.dp)) { Text(actionLabel) }
     }
 }
 
+/** Baris navigasi berwarna; [container] memberi tiap fitur nada sendiri. */
 @Composable
-fun FeatureRow(icon: ImageVector, title: String, description: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(onClick = onClick, modifier = modifier.fillMaxWidth(), color = ParentColors.Soft,
-        shape = RoundedCornerShape(20.dp), border = BorderStroke(1.dp, ParentColors.Border)) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            IconBadge(icon)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(title, style = MaterialTheme.typography.titleSmall)
+fun FeatureRow(icon: ImageVector, title: String, description: String, onClick: () -> Unit,
+    modifier: Modifier = Modifier, container: Color = ParentColors.Peach) {
+    ParentSurface(modifier.fillMaxWidth(), onClick = onClick) {
+        Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            IconBadge(icon, Modifier.size(40.dp), container = container)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, style = MaterialTheme.typography.titleMedium)
                 Text(description, style = MaterialTheme.typography.bodySmall, color = ParentColors.TextMuted)
             }
-            Icon(Icons.Default.KeyboardArrowRight, null, tint = ParentColors.TextMuted)
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = ParentColors.Ink)
         }
     }
 }
 
 @Composable
 fun FamilyBanner(title: String, description: String, illustrated: Boolean = false) {
-    Surface(color = ParentColors.Tint, shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
-        BoxWithConstraints {
-            val compact = maxWidth < 340.dp
-            Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                    Text("UNTUK KELUARGAMU", style = MaterialTheme.typography.labelSmall,
-                        color = ParentColors.Primary, letterSpacing = if (compact) .5.sp else 1.sp)
-                    Text(title, style = if (compact && illustrated) MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 27.sp) else MaterialTheme.typography.headlineSmall,
-                        color = ParentColors.TextDark)
-                    Text(description, style = MaterialTheme.typography.bodyMedium, color = ParentColors.TextMuted)
-                }
-                if (illustrated) {
-                    Spacer(Modifier.width(6.dp))
-                    Image(painterResource(R.drawable.family_reading_orange), contentDescription = null,
-                        contentScale = ContentScale.Fit, modifier = Modifier.width(if (compact) 80.dp else 140.dp).height(156.dp))
-                }
+    HeroCard {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(title, color = ParentColors.Cream, style = MaterialTheme.typography.titleLarge)
+                Text(description, style = MaterialTheme.typography.bodyMedium, color = ParentColors.OnNightMuted)
+            }
+            if (illustrated) {
+                Image(painterResource(R.drawable.family_reading_orange), contentDescription = null,
+                    contentScale = ContentScale.Fit, modifier = Modifier.size(92.dp))
             }
         }
     }
@@ -125,19 +261,34 @@ fun FamilyBanner(title: String, description: String, illustrated: Boolean = fals
 
 @Composable
 fun UpgradePanel(title: String, description: String, onUpgrade: () -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxSize().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
         FamilyBanner(title, description)
         ParentCard {
-            Text("Lebih dekat, meski berjauhan", style = MaterialTheme.typography.titleMedium)
+            Text("Lebih dekat, meski berjauhan", style = MaterialTheme.typography.titleLarge)
             listOf("Kunci dan buka HP dari jarak jauh", "Kirim pesan langsung ke layar anak", "Tambah waktu saat dibutuhkan", "Laporan pemakaian hingga 30 hari").forEach {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Icon(Icons.Default.Check, null, Modifier.size(20.dp), tint = ParentColors.Primary)
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Surface(shape = CircleShape, color = ParentColors.Mint) {
+                        Icon(Icons.Default.Check, null, Modifier.padding(4.dp).size(16.dp), tint = ParentColors.Green)
+                    }
                     Text(it, style = MaterialTheme.typography.bodyMedium)
                 }
             }
-            Text("Premium · Rp29.000 / 30 hari", style = MaterialTheme.typography.titleMedium, color = ParentColors.Primary)
-            Button(onClick = onUpgrade, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Jelajahi paket") }
+            ParentButton(onClick = onUpgrade, modifier = Modifier.fillMaxWidth()) { Text("Lihat paket dan harga") }
             Text("Pilih paket yang sesuai dengan kebutuhan keluarga.", style = MaterialTheme.typography.bodySmall, color = ParentColors.TextMuted)
         }
     }
 }
+
+/** Warna kolom isian: putih di atas kertas, fokus oranye tua. */
+@Composable
+fun parentFieldColors() = OutlinedTextFieldDefaults.colors(
+    focusedContainerColor = Color.White, unfocusedContainerColor = Color.White, disabledContainerColor = ParentColors.Soft,
+    focusedBorderColor = ParentColors.Primary, unfocusedBorderColor = ParentColors.Border,
+    focusedLabelColor = ParentColors.Primary, cursorColor = ParentColors.Primary,
+)
+
+/** Tombol sekunder dengan permukaan terang. */
+@Composable
+fun ParentOutlinedButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true,
+    tone: ButtonTone = ButtonTone.Light, content: @Composable RowScope.() -> Unit) =
+    ParentButton(onClick, modifier, enabled, tone, compact = false, content = content)

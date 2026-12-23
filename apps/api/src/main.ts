@@ -8,7 +8,9 @@ import { ResponseInterceptor } from './common/interceptors/response.interceptor'
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 
 async function bootstrap() {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    rawBody: true, // signature webhook pembayaran dihitung dari body mentah
+  });
 
   // Di production API hanya bisa dicapai lewat Nginx (satu proxy), jadi IP asli klien ada di
   // X-Forwarded-For. Tanpa ini semua request tampak dari IP Nginx dan rate limit kena bersama.
@@ -45,9 +47,9 @@ async function bootstrap() {
   // ── Swagger Docs ──────────────────────────────────────────
   if (process.env.NODE_ENV !== 'production') {
     const config = new DocumentBuilder()
-      .setTitle('Kids Launcher API')
+      .setTitle('Kana API')
       .setDescription(
-        'REST API untuk Kids Launcher SaaS — sistem parental control untuk anak usia 3–9 tahun',
+        'REST API untuk Kana Launcher (HP anak) dan Kana Parent (HP orang tua) — parental control untuk anak usia 3–9 tahun',
       )
       .setVersion('1.0')
       .addBearerAuth(

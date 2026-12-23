@@ -55,15 +55,15 @@ fun PairingScreen(
         verticalArrangement = Arrangement.Center,
     ) {
     KidsCard {
-        BrandLockup("Anak", dark = true)
+        BrandLockup("Kana Launcher", dark = KidsColors.Dark)
         Text(
-            "Hubungkan perangkat",
+            "Masukkan kode penghubung",
             style = MaterialTheme.typography.headlineMedium,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 8.dp),
         )
         Text(
-            "Buka Kids Launcher Orang Tua, pilih Hubungkan HP Anak, lalu masukkan kodenya di sini.",
+            "Buka Kana Parent, pilih Hubungkan HP anak, lalu masukkan kodenya di sini.",
             style = MaterialTheme.typography.bodyMedium,
             color = KidsColors.TextMuted,
             textAlign = TextAlign.Center,
@@ -120,7 +120,7 @@ fun PairingScreen(
         }
         if (onOpenSettings != null) {
             TextButton(onClick = onOpenSettings, modifier = Modifier.padding(top = 8.dp)) {
-                Text("Nanti saja, buka pengaturan HP", color = KidsColors.Accent)
+                Text("Nanti saja, buka pengaturan HP", color = KidsColors.TextPrimary)
             }
         }
     }

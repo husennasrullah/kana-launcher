@@ -11,6 +11,7 @@ import com.kidslaunch.launcher.data.remote.dto.SyncUsageResponse
 import com.kidslaunch.launcher.data.remote.dto.UpdateFcmTokenRequest
 import com.kidslaunch.launcher.data.remote.dto.WhitelistedAppDto
 import retrofit2.http.PUT
+import com.kidslaunch.launcher.data.remote.dto.SyncAppIconsRequest
 import com.kidslaunch.launcher.data.remote.dto.SyncInstalledAppsRequest
 import com.kidslaunch.launcher.data.remote.dto.InstalledAppsSyncResult
 import retrofit2.http.Body
@@ -20,13 +21,16 @@ import retrofit2.http.POST
 import retrofit2.http.Path
 
 /**
- * Endpoint yang dipakai Kids Launcher. Semuanya memakai device token (Bearer) kecuali [pair];
+ * Endpoint yang dipakai Kana Launcher. Semuanya memakai device token (Bearer) kecuali [pair];
  * header Authorization ditambahkan oleh `DeviceAuthInterceptor`.
  */
 interface ApiService {
 
     @PUT("device/installed-apps")
     suspend fun syncInstalledApps(@Body body: SyncInstalledAppsRequest): ApiResponse<InstalledAppsSyncResult>
+
+    @PUT("device/installed-apps/icons")
+    suspend fun syncAppIcons(@Body body: SyncAppIconsRequest): ApiResponse<Unit>
 
     /** Tanpa auth. */
     @POST("devices/pair")
@@ -53,4 +57,8 @@ interface ApiService {
 
     @POST("device/blocked-attempt")
     suspend fun reportBlockedAttempt(@Body body: BlockedAttemptRequest): ApiResponse<Unit>
+
+    /** Anak minta tambahan waktu; notifikasi ke orang tua dibatasi server sekali per 10 menit. */
+    @POST("device/request-time")
+    suspend fun requestTime(): ApiResponse<Unit>
 }

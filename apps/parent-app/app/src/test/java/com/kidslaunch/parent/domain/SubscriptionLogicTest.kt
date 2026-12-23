@@ -1,9 +1,11 @@
 package com.kidslaunch.parent.domain
 
+import com.kidslaunch.parent.data.remote.dto.SubscriptionStatusDto
 import com.kidslaunch.parent.ui.settings.validatePasswordChange
 import com.kidslaunch.shared.SubscriptionTier.FAMILY
 import com.kidslaunch.shared.SubscriptionTier.FREE
 import com.kidslaunch.shared.SubscriptionTier.PREMIUM
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -12,6 +14,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SubscriptionLogicTest {
+
+    @Test
+    fun hargaMengikutiDataPaket() {
+        val status = SubscriptionStatusDto(FREE, null, null, mapOf("PREMIUM" to 19900L, "FAMILY" to -1L))
+        assertEquals(0L, status.priceFor(FREE))
+        assertEquals(19900L, status.priceFor(PREMIUM))
+        assertNull(status.priceFor(FAMILY))
+        assertNull(status.copy(prices = null).priceFor(PREMIUM))
+    }
 
     @Test
     fun `aksi tombol per plan`() {
@@ -33,14 +44,31 @@ class SubscriptionLogicTest {
 
     @Test
     fun `hanya https yang aman untuk pembayaran`() {
-        assertTrue(isSafePaymentUrl("https://app.sandbox.midtrans.com/snap/v4/redirection/abc"))
-        assertFalse(isSafePaymentUrl("http://app.midtrans.com/x"))
+        assertTrue(isSafePaymentUrl("https://pay-sandbox.sumopod.com/pay/abc"))
+        assertFalse(isSafePaymentUrl("http://pay.sumopod.com/x"))
         assertFalse(isSafePaymentUrl("javascript:alert(1)"))
         assertFalse(isSafePaymentUrl("https://"))
         assertFalse(isSafePaymentUrl("https://evil.example/pay"))
-        assertFalse(isSafePaymentUrl("https://app.midtrans.com@evil.example/pay"))
-        assertFalse(isSafePaymentUrl("https://app.midtrans.com:444/pay"))
+        assertFalse(isSafePaymentUrl("https://pay.sumopod.com@evil.example/pay"))
+        assertFalse(isSafePaymentUrl("https://pay.sumopod.com:444/pay"))
         assertFalse(isSafePaymentUrl(null))
+    }
+
+    @Test
+    fun `halaman bayar selesai hanya dari alamat kembali kita`() {
+        assertTrue(isPaymentReturnUrl("https://kidslaunch-parent.invalid/payment/success?order_id=KL-1&status=completed"))
+        assertTrue(isPaymentReturnUrl("https://kidslaunch-parent.invalid/payment/cancel"))
+        assertFalse(isPaymentReturnUrl("https://pay.sumopod.com/?u=https://kidslaunch-parent.invalid/payment/success"))
+        assertFalse(isPaymentReturnUrl("https://kidslaunch-parent.invalid.evil.example/payment/"))
+    }
+
+    @Test
+    fun `unduhan QR hanya menerima PNG base64`() {
+        assertArrayEquals(byteArrayOf(1, 2, 3), decodePngDataUrl("data:image/png;base64,AQID"))
+        assertNull(decodePngDataUrl("data:text/html;base64,AQID"))
+        assertNull(decodePngDataUrl("data:image/png;base64,"))
+        assertNull(decodePngDataUrl("data:image/png;base64,%%%"))
+        assertNull(decodePngDataUrl("https://pay.sumopod.com/qr.png"))
     }
 
     @Test
@@ -56,8 +84,8 @@ class SubscriptionLogicTest {
 
     @Test
     fun `tabel fitur lengkap untuk tiga paket`() {
-        assertEquals(5, PLAN_FEATURES.size)
-        assertEquals("Maks 5", PLAN_FEATURES.first { it.label == "App di whitelist" }.free)
+        assertEquals(4, PLAN_FEATURES.size)
+        assertEquals("Maks 5", PLAN_FEATURES.first { it.label == "Aplikasi yang diizinkan" }.free)
         assertEquals("90 hari", PLAN_FEATURES.first { it.label == "Riwayat laporan" }.family)
     }
 

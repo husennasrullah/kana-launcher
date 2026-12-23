@@ -8,6 +8,7 @@ import com.kidslaunch.parent.data.remote.dto.UsageSummaryDto
 import com.kidslaunch.parent.data.repository.DeviceRepository
 import com.kidslaunch.parent.data.repository.ReportRepository
 import com.kidslaunch.parent.data.repository.SubscriptionRepository
+import com.kidslaunch.parent.data.repository.WhitelistRepository
 import com.kidslaunch.parent.data.repository.UserFacingException
 import com.kidslaunch.parent.domain.ReportRange
 import com.kidslaunch.parent.domain.WIB
@@ -35,6 +36,7 @@ data class ReportUiState(
     val summary: UsageSummaryDto? = null,
     val error: String? = null,
     val paywall: Boolean = false,
+    val icons: Map<String, String> = emptyMap(),
 )
 
 /** Tab Laporan memilih satu anak; route dari detail tetap terkunci ke anak tersebut. */
@@ -44,6 +46,7 @@ class ReportViewModel @Inject constructor(
     private val reports: ReportRepository,
     private val devices: DeviceRepository,
     private val subscriptions: SubscriptionRepository,
+    private val apps: WhitelistRepository,
 ) : ViewModel() {
 
     private val argDeviceId: String? = savedStateHandle["deviceId"]
@@ -102,7 +105,10 @@ class ReportViewModel @Inject constructor(
             }
             val (from, to) = dateParams(range, LocalDate.now(WIB))
             reports.getUsage(id, from, to).fold(
-                onSuccess = { summary -> _state.update { it.copy(loading = false, summary = summary) } },
+                onSuccess = { summary ->
+                    val icons = summary.icons ?: apps.getIcons(id)
+                    _state.update { it.copy(loading = false, summary = summary, icons = icons) }
+                },
                 onFailure = { e ->
                     val limit = (e as? UserFacingException)?.isTierLimit == true
                     _state.update { it.copy(loading = false, error = e.message, paywall = limit, summary = null) }

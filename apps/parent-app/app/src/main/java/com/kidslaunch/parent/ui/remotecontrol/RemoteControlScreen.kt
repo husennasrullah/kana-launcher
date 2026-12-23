@@ -42,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
 import com.kidslaunch.parent.domain.commandLabel
 import com.kidslaunch.parent.domain.statusLabel
@@ -86,39 +87,34 @@ fun RemoteControlScreen(
             state.loading -> FullScreenLoading(Modifier.padding(padding))
             state.locked -> Paywall(Modifier.padding(padding), onUpgrade)
             else -> Column(
-                Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
+                Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 FamilyBanner("Tetap dekat dari mana saja", "Bantu anak beristirahat, sampaikan pesan, atau beri sedikit waktu tambahan.")
                 val busy = state.sending != null
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    ControlAction("Kunci HP", "Saatnya beristirahat", Icons.Default.Lock, ParentColors.Red,
+                    ControlAction("Kunci HP", "Saatnya beristirahat", Icons.Default.Lock, ParentColors.Rose,
                         state.sending == CommandType.LOCK_NOW, !busy, Modifier.weight(1f)) { confirmLock = true }
-                    ControlAction("Buka kunci", "Izinkan bermain lagi", Icons.Default.Phone, ParentColors.Primary,
+                    ControlAction("Buka kunci", "Izinkan bermain lagi", androidx.compose.ui.graphics.vector.ImageVector.vectorResource(com.kidslaunch.parent.R.drawable.ic_lock_open), ParentColors.Mint,
                         state.sending == CommandType.UNLOCK, !busy, Modifier.weight(1f), onUnlock)
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    ControlAction("Kirim pesan", "Sampaikan perhatian", Icons.Default.Email, ParentColors.Primary,
+                    ControlAction("Kirim pesan", "Sampaikan perhatian", Icons.Default.Email, ParentColors.Sky,
                         state.sending == CommandType.SEND_MESSAGE, !busy, Modifier.weight(1f)) { showMessage = true }
-                    ControlAction("Tambah waktu", "Beri waktu tambahan", Icons.Default.Add, ParentColors.Primary,
+                    ControlAction("Tambah waktu", "Beri waktu tambahan", Icons.Default.Add, ParentColors.Peach,
                         state.sending == CommandType.EXTEND_TIME, !busy, Modifier.weight(1f)) { showExtend = true }
                 }
 
-                Text("Riwayat perintah", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
-                Text(
-                    "\"Sudah dijalankan\" berarti HP anak mengonfirmasi. \"Terkirim\" hanya berarti server sudah mengirim notifikasi.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = ParentColors.TextMuted,
-                )
+                SectionLabel("Riwayat perintah", Modifier.padding(top = 12.dp))
                 if (state.history.isEmpty()) Text("Belum ada perintah.", color = ParentColors.TextMuted)
                 state.history.take(10).forEach { cmd ->
-                    ParentCard {
-                        Text(commandLabel(cmd), maxLines = 2)
-                        Text(
-                            statusLabel(cmd.status),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = if (cmd.status == CommandStatus.EXECUTED) ParentColors.Green else ParentColors.TextMuted,
-                        )
+                    ParentCard(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text(commandLabel(cmd), Modifier.weight(1f), maxLines = 2, style = MaterialTheme.typography.titleSmall)
+                            val executed = cmd.status == CommandStatus.EXECUTED
+                            Pill(statusLabel(cmd.status), container = if (executed) ParentColors.Mint else ParentColors.Butter,
+                                content = if (executed) ParentColors.Green else ParentColors.Yellow)
+                        }
                     }
                 }
             }
@@ -155,14 +151,17 @@ fun RemoteControlScreen(
 
 @Composable
 private fun ControlAction(title: String, description: String, icon: androidx.compose.ui.graphics.vector.ImageVector,
-    color: androidx.compose.ui.graphics.Color, loading: Boolean, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    Surface(onClick = onClick, enabled = enabled, modifier = modifier.heightIn(min = 152.dp),
-        shape = RoundedCornerShape(22.dp), color = androidx.compose.ui.graphics.Color.White,
-        border = BorderStroke(1.dp, ParentColors.Border)) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (loading) CircularProgressIndicator(Modifier.size(32.dp), color = color, strokeWidth = 2.dp)
-            else IconBadge(icon, tint = color)
-            Text(title, style = MaterialTheme.typography.titleMedium, color = color)
+    tone: androidx.compose.ui.graphics.Color, loading: Boolean, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    ParentSurface(modifier.heightIn(min = 150.dp), color = tone,
+        shape = RoundedCornerShape(24.dp), onClick = onClick, enabled = enabled) {
+        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Surface(shape = RoundedCornerShape(16.dp), color = androidx.compose.ui.graphics.Color.White.copy(alpha = .75f)) {
+                Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                    if (loading) CircularProgressIndicator(Modifier.size(24.dp), color = ParentColors.Ink, strokeWidth = 2.5.dp)
+                    else Icon(icon, null, Modifier.size(24.dp), tint = ParentColors.Ink)
+                }
+            }
+            Text(title, style = MaterialTheme.typography.titleLarge, color = ParentColors.Ink)
             Text(description, style = MaterialTheme.typography.bodySmall, color = ParentColors.TextMuted)
         }
     }

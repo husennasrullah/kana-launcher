@@ -22,6 +22,7 @@ data class DeviceOverview(
     val status: ScreenTimeStatus?,
     /** App dengan durasi terbanyak hari ini. Backend tidak menyediakan "app yang sedang aktif". */
     val topApp: UsageAppDto?,
+    val topIcon: String? = null,
 )
 
 /** Rincian satu device. Tiap bagian bisa gagal sendiri-sendiri; kegagalan dicatat di [warnings]. */
@@ -32,6 +33,8 @@ data class DeviceDetail(
     val today: UsageDayDto?,
     val status: ScreenTimeStatus?,
     val warnings: List<String>,
+    val icons: Map<String, String> = emptyMap(),
+    val rulesAvailable: Boolean = true,
 )
 
 @Singleton
@@ -59,10 +62,12 @@ class DeviceRepository @Inject constructor(
                     val usage = runCatching { api.getUsage(device.id, null, null).requireData() }.getOrNull()
                     val rules = runCatching { api.getRules(device.id).requireData() }.getOrNull()
                     val today = usage?.days?.lastOrNull()
+                    val topApp = today?.apps?.maxByOrNull { it.seconds }
                     DeviceOverview(
                         device = device,
-                        status = if (usage == null) null else statusFor(today, rules, now),
-                        topApp = today?.apps?.maxByOrNull { it.seconds },
+                        status = if (usage == null || rules == null) null else statusFor(today, rules, now, usage.extraMinutesToday),
+                        topApp = topApp,
+                        topIcon = usage?.icons?.get(topApp?.packageName),
                     )
                 }
             }.map { it.await() }
@@ -77,18 +82,23 @@ class DeviceRepository @Inject constructor(
             val usage = async { runCatching { api.getUsage(deviceId, null, null).requireData() } }
 
             val device = devices.await().firstOrNull { it.id == deviceId }
-                ?: throw UserFacingException("Device tidak ditemukan", statusCode = 404)
+                ?: throw UserFacingException("HP anak tidak ditemukan", statusCode = 404)
             val appsR = apps.await()
             val rulesR = rules.await()
             val usageR = usage.await()
-            val today = usageR.getOrNull()?.days?.lastOrNull()
+            val usageSummary = usageR.getOrNull()
+            val today = usageSummary?.days?.lastOrNull()
 
             DeviceDetail(
                 device = device,
                 apps = appsR.getOrDefault(emptyList()),
                 rules = rulesR.getOrDefault(emptyList()),
+                rulesAvailable = rulesR.isSuccess,
                 today = today,
-                status = if (usageR.isSuccess) statusFor(today, rulesR.getOrNull(), now) else null,
+                icons = usageSummary?.icons.orEmpty(),
+                status = rulesR.getOrNull()?.let { rules ->
+                    usageSummary?.let { statusFor(today, rules, now, it.extraMinutesToday) }
+                },
                 warnings = listOfNotNull(
                     appsR.exceptionOrNull()?.let { "Daftar app: ${it.toUserFacing().message}" },
                     rulesR.exceptionOrNull()?.let { "Aturan: ${it.toUserFacing().message}" },
@@ -98,9 +108,9 @@ class DeviceRepository @Inject constructor(
         }
     }
 
-    private fun statusFor(today: UsageDayDto?, rules: List<ScreenTimeRuleDto>?, now: Instant): ScreenTimeStatus {
+    private fun statusFor(today: UsageDayDto?, rules: List<ScreenTimeRuleDto>, now: Instant, extraMinutes: Int): ScreenTimeStatus {
         val dow = dayOfWeekIndex(now)
-        val limit = rules?.firstOrNull { it.dayOfWeek == dow }?.totalDailyLimitMinutes
-        return ScreenTimeStatus(usedSeconds = today?.totalSeconds ?: 0, limitMinutes = limit)
+        val limit = rules.firstOrNull { it.dayOfWeek == dow }?.totalDailyLimitMinutes
+        return ScreenTimeStatus(usedSeconds = today?.totalSeconds ?: 0, limitMinutes = limit?.plus(extraMinutes))
     }
 }

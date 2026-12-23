@@ -1,5 +1,6 @@
 package com.kidslaunch.launcher.domain
 
+import com.kidslaunch.shared.AppCategory
 import android.content.pm.ApplicationInfo
 import org.junit.Assert.assertEquals
 import org.junit.Test

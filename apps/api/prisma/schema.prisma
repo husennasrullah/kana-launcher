@@ -43,6 +43,18 @@ enum CommandStatus {
   FAILED
 }
 
+/// Kategori di layar utama anak. AUTO = ditebak Kids Launcher.
+enum AppCategory {
+  AUTO
+  BELAJAR
+  GAME
+  VIDEO
+  MUSIK
+  KREATIVITAS
+  BACA
+  LAINNYA
+}
+
 enum UsageEventType {
   APP_OPEN
   APP_CLOSE
@@ -55,15 +67,15 @@ enum UsageEventType {
 // ============================================================
 
 model User {
-  id                    String            @id @default(uuid())
-  email                 String            @unique
+  id                    String           @id @default(uuid())
+  email                 String           @unique
   name                  String
   passwordHash          String
-  subscriptionTier      SubscriptionTier  @default(FREE)
+  subscriptionTier      SubscriptionTier @default(FREE)
   subscriptionExpiresAt DateTime?
-  fcmToken              String?           // FCM token device orang tua, untuk notifikasi
-  createdAt             DateTime          @default(now())
-  updatedAt             DateTime          @updatedAt
+  fcmToken              String? // FCM token device orang tua, untuk notifikasi
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
 
   // Relations
   childDevices  ChildDevice[]
@@ -74,38 +86,62 @@ model User {
 }
 
 model ChildDevice {
-  id          String    @id @default(uuid())
-  parentUserId String
-  deviceName  String
-  fcmToken    String?
-  installedApps Json?
+  id                    String    @id @default(uuid())
+  parentUserId          String
+  deviceName            String
+  fcmToken              String?
+  installedApps         Json?
   installedAppsSyncedAt DateTime?
-  pinHash     String?
-  isActive    Boolean   @default(true)
-  lastSeenAt  DateTime?
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  pinHash               String?
+  isActive              Boolean   @default(true)
+  lastSeenAt            DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
 
   // Relations
-  parent          User              @relation(fields: [parentUserId], references: [id], onDelete: Cascade)
+  parent          User             @relation(fields: [parentUserId], references: [id], onDelete: Cascade)
   whitelistedApps WhitelistedApp[]
   screenTimeRules ScreenTimeRule[]
   usageEvents     UsageEvent[]
   remoteCommands  RemoteCommand[]
+  appIcons        AppIcon[]
+  notifications   ParentNotification[]
 
   @@map("child_devices")
 }
 
+/// Ikon aplikasi dari HP anak (WebP kecil, base64). Tabel sendiri supaya baris device tetap ringan.
+model AppIcon {
+  childDeviceId String
+  packageName   String
+  data          String
+
+  device ChildDevice @relation(fields: [childDeviceId], references: [id], onDelete: Cascade)
+
+  @@id([childDeviceId, packageName])
+  @@map("app_icons")
+}
+
+/// Device yang ikut terhapus bersama akun orang tuanya. Hanya ID acak, tanpa data pribadi: membedakan
+/// "sengaja dihapus" (HP anak dilepas) dari baris yang hilang karena database bermasalah (tetap terkunci).
+model RemovedDevice {
+  id        String   @id
+  removedAt DateTime @default(now())
+
+  @@map("removed_devices")
+}
+
 model WhitelistedApp {
-  id                String   @id @default(uuid())
+  id                String      @id @default(uuid())
   childDeviceId     String
   packageName       String
   appName           String
   appIconUrl        String?
-  dailyLimitMinutes Int?     // NULL = tidak ada limit per-app
-  isEnabled         Boolean  @default(true)
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
+  dailyLimitMinutes Int? // NULL = tidak ada limit per-app
+  isEnabled         Boolean     @default(true)
+  category          AppCategory @default(AUTO)
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
 
   // Relations
   device ChildDevice @relation(fields: [childDeviceId], references: [id], onDelete: Cascade)
@@ -115,14 +151,14 @@ model WhitelistedApp {
 }
 
 model ScreenTimeRule {
-  id                    String   @id @default(uuid())
-  childDeviceId         String
-  dayOfWeek             Int      // 0 = Minggu, 1 = Senin, ..., 6 = Sabtu
-  allowedFrom           String   // Format "HH:mm" e.g. "08:00"
-  allowedUntil          String   // Format "HH:mm" e.g. "20:00"
-  totalDailyLimitMinutes Int     // Total menit yang boleh dipakai per hari
-  createdAt             DateTime @default(now())
-  updatedAt             DateTime @updatedAt
+  id                     String   @id @default(uuid())
+  childDeviceId          String
+  dayOfWeek              Int // 0 = Minggu, 1 = Senin, ..., 6 = Sabtu
+  allowedFrom            String // Format "HH:mm" e.g. "08:00"
+  allowedUntil           String // Format "HH:mm" e.g. "20:00"
+  totalDailyLimitMinutes Int // Total menit yang boleh dipakai per hari
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
 
   // Relations
   device ChildDevice @relation(fields: [childDeviceId], references: [id], onDelete: Cascade)
@@ -151,7 +187,7 @@ model RemoteCommand {
   id            String        @id @default(uuid())
   childDeviceId String
   commandType   CommandType
-  payload       Json?         // e.g. { "message": "Makan dulu!" } or { "packageName": "com.youtube" }
+  payload       Json? // e.g. { "message": "Makan dulu!" } or { "packageName": "com.youtube" }
   status        CommandStatus @default(PENDING)
   createdAt     DateTime      @default(now())
   deliveredAt   DateTime?
@@ -164,12 +200,20 @@ model RemoteCommand {
   @@map("remote_commands")
 }
 
+model SubscriptionPrice {
+  plan  SubscriptionTier @id
+  price Int
+
+  @@map("subscription_prices")
+}
+
 model Subscription {
   id               String             @id @default(uuid())
   userId           String
   plan             SubscriptionTier
-  midtransOrderId  String             @unique
-  snapToken        String?
+  amount           Int // Harga saat pemesanan dalam rupiah
+  orderId          String             @unique
+  paymentId        String? // ID pembayaran di SumoPod, untuk mencocokkan dengan dashboard
   currentPeriodEnd DateTime?
   status           SubscriptionStatus @default(PENDING)
   createdAt        DateTime           @default(now())
@@ -195,4 +239,17 @@ model PairingCode {
 
   @@index([code])
   @@map("pairing_codes")
+}
+
+model ParentNotification {
+  id            String   @id @default(uuid())
+  childDeviceId String
+  type          String
+  title         String
+  body          String
+  createdAt     DateTime @default(now())
+  device        ChildDevice @relation(fields: [childDeviceId], references: [id], onDelete: Cascade)
+
+  @@index([childDeviceId, createdAt])
+  @@map("parent_notifications")
 }

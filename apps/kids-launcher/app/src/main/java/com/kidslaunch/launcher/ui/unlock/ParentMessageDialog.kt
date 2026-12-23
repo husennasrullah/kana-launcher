@@ -56,8 +56,8 @@ fun ParentMessageDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 PlayIllustration("BEAR")
-                Text("Pesan dari $senderName", style = MaterialTheme.typography.titleLarge, color = KidsColors.TextDark, textAlign = TextAlign.Center)
-                Text(message, style = MaterialTheme.typography.bodyLarge, color = KidsColors.TextDark, textAlign = TextAlign.Center)
+                Text("Pesan dari $senderName", style = MaterialTheme.typography.titleLarge, color = KidsColors.TextPrimary, textAlign = TextAlign.Center)
+                Text(message, style = MaterialTheme.typography.bodyLarge, color = KidsColors.TextPrimary, textAlign = TextAlign.Center)
                 KidsButton(onClick = onDismiss, modifier = Modifier.padding(top = 8.dp)) {
                     Text("Oke", style = MaterialTheme.typography.labelLarge)
                 }

@@ -1,5 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { AppCategory } from '@prisma/client';
 import {
+  IsEnum,
   IsInt,
   IsNotEmpty,
   IsOptional,
@@ -9,6 +11,7 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateIf,
 } from 'class-validator';
 
 /** Contoh valid: com.google.android.youtube */
@@ -39,4 +42,9 @@ export class AddAppDto {
   @Min(1)
   @Max(1440)
   dailyLimitMinutes?: number;
+
+  @ApiProperty({ enum: AppCategory, required: false, description: 'AUTO = ditebak Kana Launcher' })
+  @ValidateIf((_o, value) => value !== undefined)
+  @IsEnum(AppCategory)
+  category?: AppCategory;
 }

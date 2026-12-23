@@ -18,7 +18,7 @@ export class UsageStatsController {
   @Post()
   @HttpCode(HttpStatus.OK)
   @UseGuards(DeviceAuthGuard)
-  @ApiOperation({ summary: 'Kids Launcher: sync batch event penggunaan (device token)' })
+  @ApiOperation({ summary: 'Kana Launcher: sync batch event penggunaan (device token)' })
   sync(@CurrentUser() device: DeviceUser, @Body() dto: SyncUsageDto) {
     return this.usage.syncUsage(device.deviceId, dto);
   }

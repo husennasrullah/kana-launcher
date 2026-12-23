@@ -25,7 +25,7 @@ export class ScreenTimeService {
     return this.listRules(deviceId);
   }
 
-  /** Untuk Kids Launcher (device sudah terautentikasi). */
+  /** Untuk Kana Launcher (device sudah terautentikasi). */
   listRules(deviceId: string) {
     return this.prisma.screenTimeRule.findMany({
       where: { childDeviceId: deviceId },

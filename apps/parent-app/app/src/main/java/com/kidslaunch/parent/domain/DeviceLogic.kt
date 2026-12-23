@@ -25,16 +25,18 @@ fun timeAgo(lastSeen: Instant?, now: Instant): String {
 }
 
 /** 4800 → "1 j 20 m", 2700 → "45 m", 20 → "<1 m", 0 → "0 m". */
-fun formatDuration(totalSeconds: Long): String {
-    if (totalSeconds <= 0) return "0 m"
-    if (totalSeconds < 60) return "<1 m"
+fun formatDuration(totalSeconds: Long, longUnits: Boolean = false): String {
+    val minuteUnit = if (longUnits) "menit" else "m"
+    val hourUnit = if (longUnits) "jam" else "j"
+    if (totalSeconds <= 0) return "0 $minuteUnit"
+    if (totalSeconds < 60) return "<1 $minuteUnit"
     val minutes = totalSeconds / 60
     val h = minutes / 60
     val m = minutes % 60
     return when {
-        h == 0L -> "$m m"
-        m == 0L -> "$h j"
-        else -> "$h j $m m"
+        h == 0L -> "$m $minuteUnit"
+        m == 0L -> "$h $hourUnit"
+        else -> "$h $hourUnit $m $minuteUnit"
     }
 }
 
@@ -43,6 +45,11 @@ data class ScreenTimeStatus(val usedSeconds: Long, val limitMinutes: Int?) {
     val limitSeconds: Long? get() = limitMinutes?.let { it * 60L }
 
     val remainingSeconds: Long? get() = limitSeconds?.let { (it - usedSeconds).coerceAtLeast(0) }
+
+    /** Launcher menampilkan batas dikurangi menit penuh yang sudah dipakai. */
+    val remainingLabel: String? get() = remainingSeconds?.let { seconds ->
+        formatDuration(((seconds + 59) / 60) * 60, longUnits = true)
+    }
 
     /** 0f..1f untuk progress bar; 0 bila tanpa batas. */
     val fraction: Float

@@ -1,5 +1,7 @@
 import {
   BadRequestException,
+  ConflictException,
+  ServiceUnavailableException,
   Injectable,
   Logger,
   UnauthorizedException,
@@ -9,7 +11,6 @@ import { Prisma, SubscriptionStatus, SubscriptionTier } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import { AuthUser } from '../auth/auth.types';
 import { PrismaService } from '../common/prisma/prisma.service';
-import { MidtransService } from './midtrans.service';
 import {
   computePeriodEnd,
   effectiveTier,
@@ -17,17 +18,15 @@ import {
   NotificationAction,
   PaidTier,
   resolveNotificationAction,
-  SUBSCRIPTION_PLANS,
 } from './subscription-logic';
+import { WebhookHeaders } from './sumopod-signature';
+import { SumopodService } from './sumopod.service';
 
-/** Field notifikasi Midtrans yang kita pakai. Midtrans mengirim banyak field lain; diabaikan. */
-interface MidtransNotification {
+/** Field webhook SumoPod yang kita pakai; sisanya diabaikan. */
+interface PaymentEvent {
+  eventType: string;
   orderId: string;
-  statusCode: string;
-  grossAmount: string;
-  signatureKey: string;
-  transactionStatus: string;
-  fraudStatus?: string;
+  amount: unknown;
 }
 
 @Injectable()
@@ -36,41 +35,36 @@ export class SubscriptionsService {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly midtrans: MidtransService,
+    private readonly sumopod: SumopodService,
   ) {}
 
-  /** Buat transaksi Snap. Baris disimpan dulu (PENDING) supaya webhook selalu menemukan order-nya. */
-  async createTransaction(user: AuthUser, plan: PaidTier) {
-    const { name, price } = SUBSCRIPTION_PLANS[plan];
-    const orderId = `KL-${randomUUID()}`; // 39 karakter, batas Midtrans 50
+  async getPrices() {
+    const rows = await this.prisma.subscriptionPrice.findMany();
+    return Object.fromEntries(rows.map(({ plan, price }) => [plan, price]));
+  }
+
+  /** Buat pembayaran. Baris disimpan dulu (PENDING) supaya webhook selalu menemukan order-nya. */
+  async createTransaction(user: AuthUser, plan: PaidTier, expectedPrice?: number) {
+    const row = await this.prisma.subscriptionPrice.findUnique({ where: { plan } });
+    if (!row) throw new ServiceUnavailableException('Harga paket belum tersedia.');
+    const { price } = row;
+    if (expectedPrice !== undefined && expectedPrice !== price) {
+      throw new ConflictException('Harga berubah. Periksa harga terbaru sebelum melanjutkan.');
+    }
+    const orderId = `KL-${randomUUID()}`;
 
     const subscription = await this.prisma.subscription.create({
-      data: { userId: user.id, plan, midtransOrderId: orderId, status: SubscriptionStatus.PENDING },
+      data: { userId: user.id, plan, orderId, amount: price, status: SubscriptionStatus.PENDING },
       select: { id: true },
     });
 
     try {
-      const snap = await this.midtrans.createSnapTransaction({
-        orderId,
-        grossAmount: price,
-        itemId: plan,
-        itemName: name,
-        customerName: user.name,
-        customerEmail: user.email,
-      });
-
+      const payment = await this.sumopod.createPayment(orderId, price);
       await this.prisma.subscription.update({
         where: { id: subscription.id },
-        data: { snapToken: snap.token },
+        data: { paymentId: payment.paymentId },
       });
-
-      return {
-        orderId,
-        plan,
-        amount: price,
-        snapToken: snap.token,
-        redirectUrl: snap.redirectUrl,
-      };
+      return { orderId, plan, amount: price, redirectUrl: payment.paymentUrl };
     } catch (e) {
       await this.prisma.subscription.update({
         where: { id: subscription.id },
@@ -99,40 +93,41 @@ export class SubscriptionsService {
 
     return {
       tier,
+      prices: await this.getPrices(),
       expiresAt: tier === SubscriptionTier.FREE ? null : user.subscriptionExpiresAt,
       subscription,
     };
   }
 
   /**
-   * Memproses notifikasi Midtrans. Aman dipanggil berulang (Midtrans mengirim ulang
-   * bila tidak mendapat 2xx): aktivasi hanya terjadi sekali per order.
+   * Memproses webhook SumoPod. Aman dipanggil berulang (bisa dikirim ulang dari dashboard):
+   * aktivasi hanya terjadi sekali per order.
    */
-  async handleWebhook(rawBody: Record<string, unknown>) {
-    const n = this.parseNotification(rawBody);
-
-    if (!this.midtrans.isValidSignature(n.signatureKey, n.orderId, n.statusCode, n.grossAmount)) {
-      this.logger.warn(`Signature webhook tidak valid untuk order ${n.orderId}`);
+  async handleWebhook(headers: WebhookHeaders, rawBody: Buffer, body: Record<string, unknown>) {
+    if (!this.sumopod.isValidWebhook(headers, rawBody)) {
+      this.logger.warn('Signature webhook pembayaran tidak valid');
       throw new UnauthorizedException('Signature tidak valid');
     }
 
+    const event = this.parseEvent(body);
+    const action = event ? resolveNotificationAction(event.eventType) : 'IGNORE';
+    // Mis. tombol "Save & Test" di dashboard. 2xx supaya tidak dianggap gagal.
+    if (!event || action === 'IGNORE') return { handled: false };
+
     const subscription = await this.prisma.subscription.findUnique({
-      where: { midtransOrderId: n.orderId },
-      select: { id: true, userId: true, plan: true, status: true },
+      where: { orderId: event.orderId },
+      select: { id: true, userId: true, plan: true, amount: true },
     });
     if (!subscription) {
-      // Mis. "Test notification" dari dashboard Midtrans. 2xx supaya tidak di-retry terus.
-      this.logger.warn(`Webhook untuk order tak dikenal: ${n.orderId}`);
+      this.logger.warn(`Webhook ${event.eventType} untuk order tak dikenal: ${event.orderId}`);
       return { handled: false };
     }
 
-    const action = resolveNotificationAction(n.transactionStatus, n.fraudStatus);
-
     if (action === 'ACTIVATE') {
       const plan = subscription.plan;
-      if (!isPaidTier(plan) || Number(n.grossAmount) !== SUBSCRIPTION_PLANS[plan].price) {
+      if (!isPaidTier(plan) || event.amount !== subscription.amount) {
         this.logger.error(
-          `Jumlah bayar tidak cocok untuk order ${n.orderId}: ${n.grossAmount} (paket ${plan}). Tidak diaktifkan.`,
+          `Jumlah bayar tidak cocok untuk order ${event.orderId}: ${String(event.amount)} (paket ${plan}). Tidak diaktifkan.`,
         );
         return { handled: false };
       }
@@ -140,12 +135,8 @@ export class SubscriptionsService {
       return { handled: true, activated };
     }
 
-    if (action === 'CANCEL' || action === 'EXPIRE') {
-      await this.closePending(subscription.id, action);
-      return { handled: true };
-    }
-
-    return { handled: false };
+    await this.closePending(subscription.id, action);
+    return { handled: true };
   }
 
   /** Setiap tengah malam WIB: turunkan user yang masa aktifnya habis dan tandai langganannya EXPIRED. */
@@ -170,9 +161,14 @@ export class SubscriptionsService {
   /** @returns true jika aktivasi baru terjadi, false jika order sudah pernah diproses. */
   private async activate(subscriptionId: string, userId: string, plan: PaidTier): Promise<boolean> {
     return this.prisma.$transaction(async (tx) => {
-      // Klaim: hanya satu pemanggil yang berhasil mengubah PENDING -> ACTIVE
+      // Klaim: hanya satu pemanggil yang berhasil mengaktifkan. currentPeriodEnd kosong = belum pernah
+      // aktif, jadi uang yang masuk setelah event expired/failed (urutan tertukar) tetap dihitung.
       const claimed = await tx.subscription.updateMany({
-        where: { id: subscriptionId, status: SubscriptionStatus.PENDING },
+        where: {
+          id: subscriptionId,
+          status: { not: SubscriptionStatus.ACTIVE },
+          currentPeriodEnd: null,
+        },
         data: { status: SubscriptionStatus.ACTIVE },
       });
       if (claimed.count === 0) return false;
@@ -215,25 +211,10 @@ export class SubscriptionsService {
     });
   }
 
-  private parseNotification(raw: Record<string, unknown>): MidtransNotification {
-    const str = (key: string): string | undefined =>
-      typeof raw?.[key] === 'string' && (raw[key] as string).length > 0 ? (raw[key] as string) : undefined;
-
-    const orderId = str('order_id');
-    const statusCode = str('status_code');
-    const grossAmount = str('gross_amount');
-    const signatureKey = str('signature_key');
-    const transactionStatus = str('transaction_status');
-    if (!orderId || !statusCode || !grossAmount || !signatureKey || !transactionStatus) {
-      throw new BadRequestException('Notifikasi tidak lengkap');
-    }
-    return {
-      orderId,
-      statusCode,
-      grossAmount,
-      signatureKey,
-      transactionStatus,
-      fraudStatus: str('fraud_status'),
-    };
+  private parseEvent(body: Record<string, unknown>): PaymentEvent | null {
+    const data = body?.data as Record<string, unknown> | null | undefined;
+    if (typeof body?.event_type !== 'string') throw new BadRequestException('Webhook tidak lengkap');
+    if (typeof data?.order_id !== 'string') return null;
+    return { eventType: body.event_type, orderId: data.order_id, amount: data.amount };
   }
 }

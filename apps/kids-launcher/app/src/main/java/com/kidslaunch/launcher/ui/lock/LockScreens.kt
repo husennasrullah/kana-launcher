@@ -1,6 +1,7 @@
 package com.kidslaunch.launcher.ui.lock
 
 import com.kidslaunch.shared.brand.BrandLockup
+import com.kidslaunch.shared.brand.BrandShapes
 import com.kidslaunch.shared.brand.BrandButton as Button
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -16,12 +17,15 @@ import com.kidslaunch.launcher.ui.components.PlayIllustration
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.kidslaunch.launcher.domain.Formatters
@@ -41,40 +45,51 @@ fun ScreenTimeOverScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(KidsColors.Background, KidsColors.NightTop)))
+            .background(Brush.verticalGradient(listOf(KidsColors.Background, KidsColors.BackdropBottom)))
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 28.dp, vertical = 100.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
     ) {
-        BrandLockup("Anak", Modifier.fillMaxWidth(), dark = true)
+        BrandLockup("Kana Launcher", Modifier.fillMaxWidth(), dark = KidsColors.Dark)
         PlayIllustration("BEAR", Modifier.size(180.dp))
-        Text("HEBAT, HARI INI!", style = MaterialTheme.typography.labelMedium, color = KidsColors.Primary)
-        Text("Waktunya istirahat!", style = MaterialTheme.typography.headlineMedium, color = KidsColors.TextDark, textAlign = TextAlign.Center)
+        Text("Waktunya istirahat!", style = MaterialTheme.typography.headlineMedium, color = KidsColors.TextPrimary, textAlign = TextAlign.Center)
         Text(
-            "Waktu layar hari ini sudah selesai. Yuk, bermain di luar layar! Kamu bisa kembali ${Formatters.nextWindow(next)}.",
+            "Hebat! Yuk, main di luar layar. Kita ketemu lagi ${Formatters.nextWindow(next)}.",
             style = MaterialTheme.typography.bodyLarge,
             color = KidsColors.TextMuted,
             textAlign = TextAlign.Center,
         )
 
-        Button(
-            onClick = onRequestPermission,
-            enabled = requestState == RequestState.IDLE || requestState == RequestState.FAILED,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 58.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = KidsColors.Primary, contentColor = KidsColors.OnPrimary),
-        ) {
-            when (requestState) {
-                RequestState.SENDING -> CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 3.dp, color = KidsColors.TextDark)
-                RequestState.SENT -> Text("Sudah dikirim ✅", style = MaterialTheme.typography.labelLarge)
-                else -> Text("Minta Izin ke Ayah/Bunda", style = MaterialTheme.typography.labelLarge)
+        if (requestState == RequestState.SENT) {
+            Surface(color = KidsColors.TileBg, shape = BrandShapes.large) {
+                Column(
+                    Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }.padding(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text("Permintaan terkirim", color = KidsColors.TextPrimary, style = MaterialTheme.typography.titleSmall)
+                    Text("Tunggu jawaban Ayah/Bunda, ya.", color = KidsColors.TextMuted,
+                        style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+                }
+            }
+        } else {
+            Button(
+                onClick = onRequestPermission,
+                enabled = requestState != RequestState.SENDING,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 58.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = KidsColors.Primary, contentColor = KidsColors.OnPrimary),
+            ) {
+                if (requestState == RequestState.SENDING) {
+                    CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 3.dp, color = KidsColors.TextPrimary)
+                } else {
+                    Text("Minta Izin ke Ayah/Bunda", style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+                }
             }
         }
         if (requestState == RequestState.FAILED) {
-            Text("Gagal mengirim. Coba lagi ya.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-        }
-        if (requestState == RequestState.SENT) {
-            Text("Ayah/Bunda sudah diberi tahu.", color = KidsColors.TextMuted, style = MaterialTheme.typography.bodyMedium)
+            Text("Gagal mengirim. Coba lagi ya.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         }
     }
 }
@@ -85,20 +100,19 @@ fun BedtimeScreen(next: NextWindow?, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(KidsColors.NightTop, KidsColors.NightBottom)))
+            .background(Brush.verticalGradient(listOf(KidsColors.BackdropBottom, KidsColors.RestBackground)))
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 28.dp, vertical = 100.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
     ) {
-        BrandLockup("Anak", Modifier.fillMaxWidth(), dark = true)
+        BrandLockup("Kana Launcher", Modifier.fillMaxWidth(), dark = KidsColors.Dark)
         PlayIllustration("MOON", Modifier.size(180.dp))
-        Text("WAKTU TENANG", style = MaterialTheme.typography.labelMedium, color = Color(0xFFFFD98C))
-        Text("Sampai jumpa nanti", style = MaterialTheme.typography.headlineMedium, color = Color.White, textAlign = TextAlign.Center)
+        Text("Sampai jumpa nanti", style = MaterialTheme.typography.headlineMedium, color = KidsColors.TextPrimary, textAlign = TextAlign.Center)
         Text(
-            "Petualangan kita beristirahat dulu. Peluk Ayah/Bunda, atau nikmati cerita bersama. Main lagi ${Formatters.nextWindow(next)}.",
+            "Peluk Ayah/Bunda dulu, ya. Main lagi ${Formatters.nextWindow(next)}.",
             style = MaterialTheme.typography.bodyLarge,
-            color = Color.White.copy(alpha = 0.85f),
+            color = KidsColors.TextMuted,
             textAlign = TextAlign.Center,
         )
     }

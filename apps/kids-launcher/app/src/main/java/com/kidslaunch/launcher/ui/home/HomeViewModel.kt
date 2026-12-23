@@ -7,7 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kidslaunch.launcher.data.local.datastore.ChildSettingsDataStore
 import com.kidslaunch.launcher.data.repository.KidsRepository
-import com.kidslaunch.launcher.domain.AppCategory
+import com.kidslaunch.shared.AppCategory
 import com.kidslaunch.launcher.domain.ScreenTimeState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -62,7 +62,7 @@ class HomeViewModel @Inject constructor(
                     appName = it.appName,
                     iconUrl = it.appIconUrl,
                     dailyLimitMinutes = it.dailyLimitMinutes,
-                    category = AppCategory.classify(it.packageName, it.appName, androidCategoryOf(it.packageName)),
+                    category = it.category ?: AppCategory.classify(it.packageName, it.appName, androidCategoryOf(it.packageName)),
                     limitReached = it.packageName in limited,
                 )
             },

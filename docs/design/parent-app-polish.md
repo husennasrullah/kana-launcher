@@ -1,4 +1,30 @@
-# Parent App — revisi visual 2026-11-11
+# Tampilan Kana Parent
+
+## Revisi mengikuti referensi 2026-12-22
+
+Login, Beranda, aplikasi yang diizinkan, jadwal, laporan, detail anak, akun, dan paket langganan mengikuti [referensi pemilik](references/ui-reference-new.png). Tema Compose memakai latar putih hangat, kartu navy dengan bayangan lembut, aksen oranye, dan navigasi bawah terang. Sapaan memakai nama profil lokal. Ikon lonceng membuka pengaturan notifikasi Kana Parent di Android.
+
+Laporan harian menampilkan total dan penggunaan per aplikasi. Grafik memakai data rentang 7 atau 30 hari sesuai akses paket. Halaman langganan tetap memuat Gratis, Premium, dan Family karena ketiganya tersedia. Login menampilkan nama produk **Kana Parent** sesuai Sub-Task 39.
+
+### Ilustrasi login
+
+Tool ImageGen bawaan menghasilkan PNG beralfa untuk [ilustrasi ibu dan anak dengan tablet](../../apps/parent-app/app/src/main/res/drawable-nodpi/family_tablet_login.png). Tampilan kiri atas pada referensi menjadi acuan komposisi.
+
+> Use case: illustration-story. Asset for the Kana Parent Android login. Use only the upper-left illustration of the supplied UI board as style and composition reference. Draw an Indonesian mother in a vivid orange hijab and warm ochre top beside her smiling young son in an orange shirt, sharing a dark navy tablet held in landscape. Compact waist-up scene, child on left, mother on right, both looking at the tablet. Clean warm vector-like storybook illustration, confident rounded shapes, soft flat shading, dark brown hair, small cream-orange accent rays near the boy, crisp edges. Wide composition suitable for a 3:2 banner, centered, closely framed with all faces and tablet fully visible, grounded by a small pale peach shape at bottom. Genuine transparent background with clean alpha. Illustration only, no interface, lettering, logos, watermark or frame.
+
+## Revisi sebelumnya — permukaan timbul
+
+Pemilik menilai versi oranye masih terasa seperti prototype: kartu putih bergaris tipis di latar putih, tombol Material bawaan, dan font yang terlihat biasa. Arah baru menyamakan bahasa visual dengan landing page.
+
+- **Warna:** latar kertas krem `#FFF8EC`; blok navy malam `#172A42` untuk pusat perhatian tiap layar (kartu anak di Beranda, waktu layar di Detail, total di Laporan, profil, kode pairing, paket Premium, hari ini di Jadwal); kartu berwarna Sky/Peach/Mint/Rose/Butter untuk pintasan dan aksi.
+- **Permukaan timbul** (`RaisedSurface`): kartu dan tombol tanpa garis tepi, dengan tepi bawah solid 3–5 dp yang turun saat ditekan. Blok navy bertepi oranye.
+- **Tombol** (`ParentButton`, nada Primary/Dark/Soft/Light/Danger): tinggi 54 dp (44 dp versi ringkas), label ExtraBold. Menggantikan `BrandButton`/`BrandOutlinedButton` di Parent; Kids Launcher tidak berubah.
+- **Tipografi:** judul Nunito Black/ExtraBold dengan tracking negatif, isi 15 sp. `BrandFont` bersama ditambah ketebalan Black (900) tanpa mengubah gaya yang sudah ada di Kids Launcher.
+- Progress bar kustom tetap membawa `progressBarRangeInfo` untuk pembaca layar.
+
+Verifikasi: build debug, 46 unit test Parent lolos, Kids Launcher tetap ter-compile. Fixture `ParentUiReviewActivity` dipasang di Vivo V2248 dan ditinjau untuk 12 layar, plus Beranda dan Langganan di 320 dp/font 130%. [Sebelum](screenshots/parent-raised/sheet-before.png) · [Sesudah](screenshots/parent-raised/sheet-after.png). Belum diuji dengan akun dan API nyata, dialog-dialog masih memakai gaya Material yang diwarnai tema, dan persetujuan desain pemilik masih terbuka.
+
+## Revisi 2026-11-11 (riwayat)
 
 Sub-Task 19. Arah awal sudah diimplementasikan; penilaian akhir pemilik tetap terbuka.
 

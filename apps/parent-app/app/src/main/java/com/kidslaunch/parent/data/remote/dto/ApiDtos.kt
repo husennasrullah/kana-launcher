@@ -1,6 +1,7 @@
 package com.kidslaunch.parent.data.remote.dto
 
 import com.google.gson.JsonObject
+import com.kidslaunch.shared.AppCategory
 import com.kidslaunch.shared.CommandStatus
 import com.kidslaunch.shared.CommandType
 import com.kidslaunch.shared.SubscriptionTier
@@ -48,6 +49,8 @@ data class UpdateProfileRequest(
     val newPassword: String? = null,
 )
 
+data class DeleteAccountRequest(val password: String)
+
 data class FcmTokenRequest(val fcmToken: String)
 
 // ---- Devices ----
@@ -78,6 +81,8 @@ data class WhitelistedAppDto(
     val appIconUrl: String?,
     val dailyLimitMinutes: Int?,
     val isEnabled: Boolean,
+    /** null = otomatis (`AUTO` di server) */
+    val category: AppCategory? = null,
 )
 
 data class AddAppRequest(
@@ -87,7 +92,11 @@ data class AddAppRequest(
 )
 
 /** Hanya field yang dikirim yang diubah (Gson tidak menulis null kecuali serializeNulls). */
-data class UpdateAppRequest(val isEnabled: Boolean)
+data class UpdateAppRequest(
+    val isEnabled: Boolean? = null,
+    /** Nama [AppCategory], atau `AUTO` untuk kembali ke tebakan otomatis */
+    val category: String? = null,
+)
 
 // ---- Screen time ----
 
@@ -128,6 +137,17 @@ data class UsageSummaryDto(
     val to: String,
     val totalSeconds: Long,
     val days: List<UsageDayDto>,
+    val extraMinutesToday: Int = 0,
+    val icons: Map<String, String>? = null,
+)
+
+data class ParentNotificationDto(
+    val id: String,
+    val childDeviceId: String,
+    val type: String,
+    val title: String,
+    val body: String,
+    val createdAt: String,
 )
 
 // ---- Commands ----
@@ -162,18 +182,26 @@ data class SubscriptionStatusDto(
     /** ISO 8601; null untuk FREE */
     val expiresAt: String?,
     val subscription: SubscriptionInfoDto?,
-)
+    val prices: Map<String, Long>? = null,
+) {
+    fun priceFor(plan: SubscriptionTier): Long? = if (plan == SubscriptionTier.FREE) 0L
+        else prices?.get(plan.name)?.takeIf { it > 0 }
+}
 
-data class CreateSubscriptionRequest(val plan: String)
+data class CreateSubscriptionRequest(val plan: String, val expectedPrice: Long)
 
 data class CreateSubscriptionResponse(
     val orderId: String,
     val plan: String,
     val amount: Long,
-    val snapToken: String,
     val redirectUrl: String,
 )
 
 // Latest installed application snapshot sent by the child launcher.
-data class InstalledAppDto(val packageName: String, val appName: String)
+data class InstalledAppDto(
+    val packageName: String,
+    val appName: String,
+    /** WebP base64; null sampai HP anak mengirimnya. */
+    val icon: String? = null,
+)
 data class InstalledAppsSnapshotDto(val apps: List<InstalledAppDto>, val syncedAt: String?)

@@ -106,7 +106,7 @@ private fun NumKey(label: String, enabled: Boolean, small: Boolean = false, onCl
         Text(
             text = label,
             style = if (small) MaterialTheme.typography.labelMedium else MaterialTheme.typography.titleLarge,
-            color = if (enabled) KidsColors.TextDark else KidsColors.TextMuted,
+            color = if (enabled) KidsColors.TextPrimary else KidsColors.TextMuted,
         )
     }
 }

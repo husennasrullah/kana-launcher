@@ -1,6 +1,6 @@
 package com.kidslaunch.parent.ui.common
 
-import com.kidslaunch.shared.brand.BrandButton as Button
+import com.kidslaunch.parent.ui.common.ParentButton as Button
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement

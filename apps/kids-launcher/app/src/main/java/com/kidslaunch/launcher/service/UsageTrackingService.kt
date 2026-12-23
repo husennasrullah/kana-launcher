@@ -171,11 +171,15 @@ class UsageTrackingService : Service() {
     }
 
     private suspend fun commandPollLoop() {
+        var upload: kotlinx.coroutines.Job? = null
         while (true) {
             if (settings.isPaired.first()) {
                 repository.pollPendingCommands()
                 // Keep config current even while HomeViewModel stays alive or a child app is open.
-                if (settings.isPaired.first()) repository.refresh()
+                if (settings.isPaired.first() && repository.refresh().isSuccess && upload?.isActive != true) {
+                    // Drain offline usage on recovery without delaying commands or enforcement.
+                    upload = scope.launch { repository.syncUsage() }
+                }
             }
             delay(COMMAND_POLL_MILLIS)
         }

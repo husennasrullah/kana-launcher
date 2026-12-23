@@ -68,7 +68,7 @@ export class DevicesController {
     return null;
   }
 
-  // ── Dipanggil Kids Launcher ───────────────────────────────
+  // ── Dipanggil Kana Launcher ───────────────────────────────
 
   @Post('pair')
   @RateLimit({ limit: 30, windowSeconds: 10 * 60, by: 'ip' })

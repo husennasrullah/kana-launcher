@@ -3,9 +3,10 @@ import { DEVICE_REMOVED, DeviceJwtStrategy } from './device-jwt.strategy';
 
 describe('DeviceJwtStrategy.validate', () => {
   const findUnique = jest.fn();
+  const findRemoved = jest.fn().mockResolvedValue(null);
   const strategy = new DeviceJwtStrategy(
     { getOrThrow: () => 'secret' } as never,
-    { childDevice: { findUnique } } as never,
+    { childDevice: { findUnique }, removedDevice: { findUnique: findRemoved } } as never,
   );
   const codeOf = async (payload: unknown) => {
     const error = await strategy.validate(payload as never).catch((e: UnauthorizedException) => e);
@@ -28,5 +29,11 @@ describe('DeviceJwtStrategy.validate', () => {
     findUnique.mockResolvedValue(null);
     expect(await codeOf({ sub: 'd1', type: 'device' })).toBeUndefined();
     expect(await codeOf({ sub: 'd1', type: 'user' })).toBeUndefined();
+  });
+
+  it('device yang terhapus bersama akun orang tua juga mendapat DEVICE_REMOVED', async () => {
+    findUnique.mockResolvedValue(null);
+    findRemoved.mockResolvedValueOnce({ id: 'd1' });
+    expect(await codeOf({ sub: 'd1', type: 'device' })).toBe(DEVICE_REMOVED);
   });
 });

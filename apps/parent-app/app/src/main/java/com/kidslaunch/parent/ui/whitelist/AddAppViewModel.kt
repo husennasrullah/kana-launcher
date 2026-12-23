@@ -64,7 +64,7 @@ class AddAppViewModel @Inject constructor(
                 val snapshot = inventory.getOrThrow()
                 _state.update { it.copy(loading = false, refreshing = false, error = null,
                     existing = selected.getOrThrow().map { app -> app.packageName }.toSet(),
-                    apps = snapshot.apps.map { app -> InstalledApp(app.packageName, app.appName) }, syncedAt = snapshot.syncedAt) }
+                    apps = snapshot.apps.map { app -> InstalledApp(app.packageName, app.appName, app.icon) }, syncedAt = snapshot.syncedAt) }
             }
         } finally {
             refreshMutex.unlock()

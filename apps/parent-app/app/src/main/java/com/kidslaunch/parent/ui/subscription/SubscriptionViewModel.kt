@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kidslaunch.parent.data.remote.dto.SubscriptionStatusDto
 import com.kidslaunch.parent.data.repository.PaymentRepository
+import com.kidslaunch.parent.data.repository.UserFacingException
 import com.kidslaunch.parent.data.repository.SubscriptionRepository
 import com.kidslaunch.parent.domain.paymentActivated
 import com.kidslaunch.parent.domain.isSafePaymentUrl
@@ -22,10 +23,10 @@ data class SubscriptionUiState(
     val status: SubscriptionStatusDto? = null,
     /** Plan yang sedang dibuatkan transaksinya. */
     val creating: SubscriptionTier? = null,
-    /** URL Snap yang harus dibuka UI; di-consume lewat [paymentOpened]. */
+    /** URL halaman bayar yang tampil di popup; null = popup tertutup. */
     val paymentUrl: String? = null,
     val paymentAmount: Long? = null,
-    /** True selama app menunggu webhook Midtrans mengaktifkan paket. */
+    /** True selama app menunggu webhook pembayaran mengaktifkan paket. */
     val verifying: Boolean = false,
     val message: String? = null,
     val error: String? = null,
@@ -58,34 +59,38 @@ class SubscriptionViewModel @Inject constructor(
 
     fun upgrade(plan: SubscriptionTier) {
         if (_state.value.creating != null || plan == SubscriptionTier.FREE) return
+        val price = _state.value.status?.priceFor(plan) ?: return
         before = _state.value.status
         _state.update { it.copy(creating = plan, error = null, message = null) }
         viewModelScope.launch {
-            payments.create(plan.name).fold(
+            payments.create(plan.name, price).fold(
                 onSuccess = { r ->
                     _state.update {
-                        if (r.amount > 0 && isSafePaymentUrl(r.redirectUrl))
+                        if (r.amount == price && isSafePaymentUrl(r.redirectUrl))
                             it.copy(creating = null, paymentUrl = r.redirectUrl, paymentAmount = r.amount)
                         else it.copy(creating = null, error = "Respons pembayaran tidak valid. Coba lagi.")
                     }
                 },
-                onFailure = { e -> _state.update { it.copy(creating = null, error = e.message) } },
+                onFailure = { e ->
+                    if ((e as? UserFacingException)?.statusCode == 409) {
+                        val updated = subscriptions.getStatus().getOrNull()
+                        _state.update { it.copy(creating = null, status = updated, error = e.message) }
+                    } else {
+                        _state.update { it.copy(creating = null, error = e.message) }
+                    }
+                },
             )
         }
     }
 
-    fun paymentOpened() = _state.update { it.copy(paymentUrl = null, paymentAmount = null) }
-
-    fun paymentCanceled() = _state.update { it.copy(paymentUrl = null, paymentAmount = null) }
-
     /**
-     * Dipanggil saat WebView ditutup. Aktivasi terjadi lewat webhook Midtrans (bisa tertunda beberapa detik,
-     * atau lama untuk transfer bank), jadi status dipoll sebentar. Bila belum berubah, pengguna diberi tahu
+     * Dipanggil saat popup bayar ditutup, oleh pengguna atau alamat kembali. Aktivasi terjadi lewat webhook SumoPod (bisa tertunda beberapa detik), jadi status dipoll sebentar. Bila belum berubah, pengguna diberi tahu
      * jujur bahwa pembayaran belum terkonfirmasi, bukan dianggap gagal.
      */
     fun paymentClosed() {
+        if (_state.value.paymentUrl == null) return // sudah ditutup
         val prior = before ?: _state.value.status
-        _state.update { it.copy(verifying = true, message = null, error = null) }
+        _state.update { it.copy(paymentUrl = null, paymentAmount = null, verifying = true, message = null, error = null) }
         viewModelScope.launch {
             repeat(POLL_TIMES) { attempt ->
                 val now = subscriptions.getStatus().getOrNull()

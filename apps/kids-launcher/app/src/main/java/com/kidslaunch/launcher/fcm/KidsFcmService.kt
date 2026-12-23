@@ -5,6 +5,7 @@ import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import com.kidslaunch.launcher.BuildConfig
 import com.kidslaunch.launcher.data.local.datastore.ChildSettingsDataStore
 import com.kidslaunch.launcher.data.repository.KidsRepository
 import com.kidslaunch.shared.CommandType
@@ -15,6 +16,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 
 /**
@@ -46,13 +49,18 @@ class KidsFcmService : FirebaseMessagingService() {
             return
         }
         val payload = parsePayload(message.data["payload"])
+        if (BuildConfig.DEBUG) Log.i(TAG, "Perintah FCM diterima: $type")
 
-        // Layanan FCM diberi ±10 detik; kerjakan di scope sendiri dan jangan memblokir callback
-        scope.launch {
-            if (!settings.isPaired.first()) return@launch
-            repository.executeCommand(commandId, type, payload)
-                .onFailure { Log.w(TAG, "Gagal mengeksekusi $type ($commandId): ${it.message}") }
+        // Firebase invokes this callback on a worker thread. Returning before the
+        // DataStore commit lets onDestroy cancel the command. Bound the ACK wait,
+        // then let normal polling retry any missing confirmation.
+        val result = runBlocking {
+            withTimeoutOrNull(3_000L) {
+                if (!settings.isPaired.first()) return@withTimeoutOrNull Result.success(Unit)
+                repository.executeCommand(commandId, type, payload)
+            }
         }
+        if (result?.isSuccess != true) Log.w(TAG, "Perintah $type belum terkonfirmasi, menunggu polling")
     }
 
     override fun onDestroy() {

@@ -1,5 +1,8 @@
 package com.kidslaunch.parent.ui.navigation
 
+import com.kidslaunch.parent.ui.notifications.NotificationsScreen
+import com.kidslaunch.parent.ui.notifications.NotificationsViewModel
+
 import com.kidslaunch.parent.ui.common.ParentNavigationBar
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.WindowInsets
@@ -55,10 +58,8 @@ import com.kidslaunch.parent.ui.reports.ReportViewModel
 import com.kidslaunch.parent.ui.settings.SettingsScreen
 import com.kidslaunch.parent.ui.settings.SettingsViewModel
 import com.kidslaunch.parent.ui.screentime.ScreenTimeScreen
-import com.kidslaunch.parent.ui.subscription.PaymentContract
 import com.kidslaunch.parent.ui.subscription.SubscriptionScreen
 import com.kidslaunch.parent.ui.subscription.SubscriptionViewModel
-import androidx.activity.compose.rememberLauncherForActivityResult
 import com.kidslaunch.parent.ui.screentime.ScreenTimeViewModel
 import com.kidslaunch.parent.ui.whitelist.AddAppScreen
 import com.kidslaunch.parent.ui.whitelist.AddAppViewModel
@@ -146,14 +147,32 @@ fun ParentNavGraph(loggedIn: Boolean) {
             composable(Screen.Dashboard.route) {
                 val vm: DashboardViewModel = hiltViewModel()
                 val state by vm.state.collectAsState()
+                val parentName by vm.parentName.collectAsState(initial = null)
                 PollWhileStarted(DASHBOARD_POLL_MS) { vm.refresh() }
                 DashboardScreen(
                     state = state,
                     onDeviceClick = { navController.navigate(Screen.DeviceDetail.route(it)) },
                     onAddDevice = { navController.navigate(Screen.Pairing.route) },
                     onRetry = vm::retry,
-                    onViewDevices = { navController.navigate(Screen.Devices.route) },
-                    onViewReports = { navController.navigate(Screen.Report.route) },
+                    onOpenSchedule = { navController.navigate(Screen.ScreenTime.route(it)) },
+                    onOpenApps = { navController.navigate(Screen.Whitelist.route(it)) },
+                    parentName = parentName,
+                    onNotifications = { navController.navigate(Screen.Notifications.route) },
+                )
+            }
+            composable(Screen.Notifications.route) {
+                val vm: NotificationsViewModel = hiltViewModel()
+                val state by vm.state.collectAsState()
+                PollWhileStarted(DASHBOARD_POLL_MS) { vm.load() }
+                NotificationsScreen(
+                    state = state,
+                    onBack = { navController.popBackStack() },
+                    onRetry = vm::load,
+                    onOpen = { item ->
+                        val route = if (item.type == "TIME_REQUEST") Screen.RemoteControl.route(item.childDeviceId)
+                            else Screen.DeviceDetail.route(item.childDeviceId)
+                        navController.navigate(route)
+                    },
                 )
             }
             composable(Screen.Devices.route) {
@@ -188,10 +207,12 @@ fun ParentNavGraph(loggedIn: Boolean) {
             composable(Screen.Settings.route) {
                 val vm: SettingsViewModel = hiltViewModel()
                 val state by vm.state.collectAsState()
+                PollWhileStarted(DASHBOARD_POLL_MS) { vm.refresh() }
                 SettingsScreen(
                     state = state,
                     onRename = vm::rename,
                     onChangePassword = vm::changePassword,
+                    onDeleteAccount = vm::deleteAccount,
                     onOpenSubscription = { navController.navigate(Screen.Subscription.route) },
                     onLogout = vm::logout,
                     onRetry = vm::load,
@@ -212,13 +233,11 @@ fun ParentNavGraph(loggedIn: Boolean) {
             composable(Screen.Subscription.route) {
                 val vm: SubscriptionViewModel = hiltViewModel()
                 val state by vm.state.collectAsState()
-                val pay = rememberLauncherForActivityResult(PaymentContract()) { vm.paymentClosed() }
                 SubscriptionScreen(
                     state = state,
                     onBack = { navController.popBackStack() },
                     onUpgrade = vm::upgrade,
-                    onOpenPayment = { url -> vm.paymentOpened(); pay.launch(url) },
-                    onCancelPayment = vm::paymentCanceled,
+                    onPaymentClosed = vm::paymentClosed,
                     onRetry = vm::load,
                     onMessageShown = vm::messageShown,
                 )
@@ -249,6 +268,8 @@ fun ParentNavGraph(loggedIn: Boolean) {
                     onBack = { navController.popBackStack() },
                     onAdd = { navController.navigate(Screen.AddApp.route(vm.deviceId)) },
                     onToggle = vm::toggle,
+                    onCategory = vm::setCategory,
+                    onLimit = vm::setLimit,
                     onDelete = vm::delete,
                     onUpgrade = { navController.navigate(Screen.Subscription.route) },
                     onRetry = vm::retry,

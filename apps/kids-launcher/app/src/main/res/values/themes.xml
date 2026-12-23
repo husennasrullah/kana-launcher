@@ -2,7 +2,7 @@
 <resources>
     <style name="Theme.KidsLauncher" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowShowWallpaper">false</item>
-        <!-- Biru langit, sama dengan KidsColors.SkyTop, supaya tidak ada kilatan putih saat start -->
-        <item name="android:windowBackground">#BFE2FF</item>
+        <!-- Sama dengan KidsColors.Background, supaya tidak ada kilatan putih saat start -->
+        <item name="android:windowBackground">#172A42</item>
     </style>
 </resources>

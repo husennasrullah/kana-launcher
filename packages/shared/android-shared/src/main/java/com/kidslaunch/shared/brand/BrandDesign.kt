@@ -30,7 +30,7 @@ object BrandColors {
 }
 
 @OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
-val BrandFont = FontFamily(listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold, FontWeight.ExtraBold).map { weight ->
+val BrandFont = FontFamily(listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold, FontWeight.ExtraBold, FontWeight.Black).map { weight ->
     Font(R.font.brand_nunito, weight = weight, variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight)))
 })
 
@@ -54,18 +54,19 @@ val BrandTypography = with(defaultType) { Typography(
 
 @Composable
 fun BrandMark(modifier: Modifier = Modifier, dark: Boolean = false) {
-    Surface(modifier.size(46.dp), shape = RoundedCornerShape(16.dp), color = if (dark) BrandColors.NavyRaised else BrandColors.Tint) {
+    Surface(modifier.size(46.dp), shape = RoundedCornerShape(16.dp), color = if (dark) Color.White.copy(alpha = .16f) else BrandColors.Tint) {
         Image(painterResource(if (dark) R.drawable.brand_mark_light else R.drawable.brand_mark), contentDescription = null, modifier = Modifier.padding(4.dp))
     }
 }
 
+/** Logo + nama app ("Kana Launcher" di HP anak, "Kana Parent" di HP orang tua), dengan keterangan opsional. */
 @Composable
-fun BrandLockup(role: String, modifier: Modifier = Modifier, dark: Boolean = false) {
+fun BrandLockup(appName: String, modifier: Modifier = Modifier, dark: Boolean = false, subtitle: String? = null) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         BrandMark(dark = dark)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Text("Kids Launcher", style = brandTextStyle(18, 24, FontWeight.ExtraBold), color = if (dark) BrandColors.Cream else BrandColors.Navy)
-            Text(role, style = brandTextStyle(12, 18, FontWeight.SemiBold), color = if (dark) BrandColors.OnNightMuted else BrandColors.Muted)
+            Text(appName, style = brandTextStyle(18, 24, FontWeight.ExtraBold), color = if (dark) BrandColors.Cream else BrandColors.Navy)
+            if (subtitle != null) Text(subtitle, style = brandTextStyle(12, 18, FontWeight.SemiBold), color = if (dark) BrandColors.OnNightMuted else BrandColors.Muted)
         }
     }
 }

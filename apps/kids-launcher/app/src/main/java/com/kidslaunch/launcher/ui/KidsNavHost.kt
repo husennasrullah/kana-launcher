@@ -1,6 +1,7 @@
 package com.kidslaunch.launcher.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -15,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.kidslaunch.launcher.ui.theme.KidsColors
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -25,8 +27,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -56,6 +56,7 @@ import com.kidslaunch.launcher.ui.unlock.ParentUnlockViewModel
 @Composable
 fun KidsNavHost(
     onOpenApp: (HomeApp) -> Unit,
+    onToggleTheme: () -> Unit,
     onParentUnlocked: () -> Unit,
     onOpenUsageAccessSettings: () -> Unit,
     onRequestDefaultHome: () -> Unit,
@@ -126,12 +127,18 @@ fun KidsNavHost(
                     if (!root.protectionActive) {
                         Text(
                             "Mode dasar: pemblokiran terbatas. Ketuk untuk memperkuat perlindungan.",
-                            color = KidsColors.TextDark,
+                            color = KidsColors.TextPrimary,
                             modifier = Modifier.fillMaxWidth().statusBarsPadding()
                                 .clickable(onClick = rootViewModel::requestProtectionSetup).padding(16.dp),
                         )
                     }
-                    HomeScreen(state = state, onAppClick = onOpenApp, onRefresh = vm::refresh, modifier = Modifier.weight(1f))
+                    HomeScreen(
+                        state = state,
+                        onAppClick = onOpenApp,
+                        onRefresh = vm::refresh,
+                        onToggleTheme = onToggleTheme,
+                        modifier = Modifier.weight(1f),
+                    )
                 }
             }
             composable(KidsRoute.SCREEN_TIME_OVER.route) {
@@ -175,20 +182,21 @@ fun KidsNavHost(
     }
 }
 
-/** Tombol kecil di pojok bawah; sengaja tidak mencolok. */
 @Composable
-private fun ParentLockButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Box(
+internal fun ParentLockButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(
+        onClick = onClick,
         modifier = modifier
             .navigationBarsPadding()
             .padding(16.dp)
             .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .background(KidsColors.NightTop.copy(alpha = 0.96f))
-            .semantics { contentDescription = "Buka pengaturan orang tua dengan PIN" }
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
+            .semantics { contentDescription = "Buka pengaturan orang tua dengan PIN" },
+        shape = RoundedCornerShape(18.dp),
+        color = KidsColors.TileBg,
+        border = BorderStroke(1.dp, KidsColors.FieldBorder.copy(alpha = .65f)),
     ) {
-        Text("Orang tua", color = KidsColors.TextMuted, modifier = Modifier.padding(horizontal = 16.dp))
+        Box(contentAlignment = Alignment.Center) {
+            Text("Orang tua", color = KidsColors.TextPrimary, modifier = Modifier.padding(horizontal = 16.dp))
+        }
     }
 }

@@ -46,7 +46,7 @@ fun PinSetupScreen(
         verticalArrangement = Arrangement.Center,
     ) {
     KidsCard {
-        BrandLockup("Anak", dark = true)
+        BrandLockup("Kana Launcher", dark = KidsColors.Dark)
         PlayIllustration("LOCK")
         Text(title, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
         Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = KidsColors.TextMuted, textAlign = TextAlign.Center)

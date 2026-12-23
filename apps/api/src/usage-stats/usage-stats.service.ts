@@ -1,5 +1,6 @@
 import { BadRequestException, ForbiddenException, Injectable, Logger } from '@nestjs/common';
-import { UsageEventType } from '@prisma/client';
+import { validateCommandPayload } from '../commands/command-payload';
+import { CommandType, UsageEventType } from '@prisma/client';
 import { AuthUser } from '../auth/auth.types';
 import { USAGE_HISTORY_DAYS_BY_TIER } from '../common/constants/subscription-limits';
 import { PrismaService } from '../common/prisma/prisma.service';
@@ -32,7 +33,7 @@ export class UsageStatsService {
   ) {}
 
   /**
-   * Menyimpan batch event dari Kids Launcher.
+   * Menyimpan batch event dari Kana Launcher.
    * Timestamp di masa depan (jam device salah) dipotong ke "sekarang" supaya satu
    * event buruk tidak membuat seluruh batch ditolak dan tertahan terus di device.
    */
@@ -61,6 +62,23 @@ export class UsageStatsService {
     return { accepted: data.length };
   }
 
+  private async extraMinutes(deviceId: string, at: Date): Promise<number> {
+    const start = startOfLocalDay(at);
+    const commands = await this.prisma.remoteCommand.findMany({
+      where: {
+        childDeviceId: deviceId,
+        commandType: CommandType.EXTEND_TIME,
+        status: 'EXECUTED',
+        executedAt: { gte: start, lt: addDays(start, 1) },
+      },
+      select: { payload: true },
+    });
+    return commands.reduce((sum, command) => {
+      const parsed = validateCommandPayload(CommandType.EXTEND_TIME, command.payload);
+      return parsed.ok ? sum + Number(parsed.payload?.minutes) : sum;
+    }, 0);
+  }
+
   /** Jika total pemakaian hari ini sudah mencapai batas, beri tahu orang tua (sekali per hari). */
   private async checkDailyLimit(deviceId: string, now: Date): Promise<void> {
     const rule = await this.prisma.screenTimeRule.findUnique({
@@ -70,7 +88,7 @@ export class UsageStatsService {
     if (!rule) return;
 
     const usedSeconds = await this.getDailyTotal(deviceId, now);
-    if (usedSeconds >= rule.totalDailyLimitMinutes * 60) {
+    if (usedSeconds >= (rule.totalDailyLimitMinutes + await this.extraMinutes(deviceId, now)) * 60) {
       await this.notifications.notifyDailyLimitReached(deviceId, toLocalDateString(startOfLocalDay(now)));
     }
   }
@@ -98,14 +116,20 @@ export class UsageStatsService {
 
     const end = addDays(toDay, 1);
 
-    const [rows, whitelist] = await Promise.all([
+    const [rows, whitelist, extraMinutesToday] = await Promise.all([
       this.queryDailyApps(deviceId, fromDay, end),
       this.prisma.whitelistedApp.findMany({
         where: { childDeviceId: deviceId },
         select: { packageName: true, appName: true },
       }),
+      this.extraMinutes(deviceId, today),
     ]);
 
+    const packages = [...new Set(rows.map(row => row.packageName))];
+    const icons = packages.length ? await this.prisma.appIcon.findMany({
+      where: { childDeviceId: deviceId, packageName: { in: packages } },
+      select: { packageName: true, data: true },
+    }) : [];
     const appNames = new Map(whitelist.map((app) => [app.packageName, app.appName]));
 
     // Isi semua hari di rentang (termasuk yang kosong) agar grafik di client tidak bolong
@@ -141,6 +165,8 @@ export class UsageStatsService {
       to: toLocalDateString(toDay),
       totalSeconds,
       days: [...byDay.values()],
+      extraMinutesToday,
+      icons: Object.fromEntries(icons.map(icon => [icon.packageName, icon.data])),
     };
   }
 

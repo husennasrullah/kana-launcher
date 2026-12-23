@@ -101,7 +101,7 @@ export class CommandsService {
     });
   }
 
-  /** Fallback polling Kids Launcher bila FCM tidak sampai. Urut dari yang terlama. */
+  /** Fallback polling Kana Launcher bila FCM tidak sampai. Urut dari yang terlama. */
   getPendingCommands(deviceId: string) {
     return this.prisma.remoteCommand.findMany({
       where: {

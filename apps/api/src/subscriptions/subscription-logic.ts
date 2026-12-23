@@ -2,17 +2,11 @@ import { SubscriptionTier } from '@prisma/client';
 
 export type PaidTier = Exclude<SubscriptionTier, 'FREE'>;
 
-/** Harga dalam Rupiah (integer, sesuai gross_amount Midtrans) dan lama periode. */
-export const SUBSCRIPTION_PLANS: Record<PaidTier, { name: string; price: number }> = {
-  PREMIUM: { name: 'Kids Launcher Premium (1 bulan)', price: 29_000 },
-  FAMILY: { name: 'Kids Launcher Family (1 bulan)', price: 49_000 },
-};
-
 export const PERIOD_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export function isPaidTier(value: unknown): value is PaidTier {
-  return typeof value === 'string' && Object.prototype.hasOwnProperty.call(SUBSCRIPTION_PLANS, value);
+  return value === 'PREMIUM' || value === 'FAMILY';
 }
 
 /**
@@ -30,29 +24,14 @@ export function effectiveTier(
 
 export type NotificationAction = 'ACTIVATE' | 'CANCEL' | 'EXPIRE' | 'IGNORE';
 
-/**
- * Menerjemahkan status notifikasi Midtrans ke tindakan.
- * - settlement: pembayaran lunas.
- * - capture (kartu kredit): lunas hanya bila fraud_status = accept; "challenge" menunggu
- *   keputusan merchant (notifikasi berikutnya), jadi diabaikan dulu.
- * - pending, refund, chargeback, dll: tidak mengubah apa pun.
- */
-export function resolveNotificationAction(
-  transactionStatus: string,
-  fraudStatus?: string,
-): NotificationAction {
-  switch (transactionStatus) {
-    case 'settlement':
+/** Menerjemahkan `event_type` webhook SumoPod ke tindakan. `payment.test` dan event baru diabaikan. */
+export function resolveNotificationAction(eventType: string): NotificationAction {
+  switch (eventType) {
+    case 'payment.completed':
       return 'ACTIVATE';
-    case 'capture':
-      if (fraudStatus === 'accept') return 'ACTIVATE';
-      if (fraudStatus === 'deny') return 'CANCEL';
-      return 'IGNORE';
-    case 'deny':
-    case 'cancel':
-    case 'failure':
+    case 'payment.failed':
       return 'CANCEL';
-    case 'expire':
+    case 'payment.expired':
       return 'EXPIRE';
     default:
       return 'IGNORE';

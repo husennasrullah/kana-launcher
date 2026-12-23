@@ -25,11 +25,11 @@ fun AppProtectionScreen(onAccept: () -> Unit, onDecline: () -> Unit) {
             verticalArrangement = Arrangement.Center,
         ) {
             KidsCard {
-                BrandLockup("Anak", dark = true)
+                BrandLockup("Kana Launcher", dark = KidsColors.Dark)
                 Text("Perlindungan aplikasi", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
-                Text("Ayah/Bunda, izinkan Kids Launcher memakai layanan Aksesibilitas untuk mengenali aplikasi yang sedang dibuka dan kembali ke layar anak jika aplikasi tidak diizinkan atau waktu bermain habis.",
+                Text("Ayah/Bunda, izinkan Kana Launcher memakai layanan Aksesibilitas untuk mengenali aplikasi yang sedang dibuka dan kembali ke layar anak jika aplikasi tidak diizinkan atau waktu bermain habis.",
                     style = MaterialTheme.typography.bodyLarge, color = KidsColors.TextMuted)
-                Text("Layanan ini mengakses nama paket aplikasi dan identitas halaman saat aplikasi berganti. Tidak membaca pesan, teks layar, isi notifikasi, atau mengambil screenshot. Identitas halaman diproses sementara di HP dan tidak dikirim ke server. Nama paket aplikasi yang diblokir dapat dikirim ke server Kids Launcher untuk pemberitahuan kepada orang tua, seperti laporan percobaan aplikasi pada mode dasar.",
+                Text("Layanan ini mengakses nama paket aplikasi dan identitas halaman saat aplikasi berganti. Tidak membaca pesan, teks layar, isi notifikasi, atau mengambil screenshot. Identitas halaman diproses sementara di HP dan tidak dikirim ke server. Nama paket aplikasi yang diblokir dapat dikirim ke server Kana Launcher untuk pemberitahuan kepada orang tua, seperti laporan percobaan aplikasi pada mode dasar.",
                     style = MaterialTheme.typography.bodyMedium, color = KidsColors.TextMuted)
                 Text("Ini pembatasan setelah aplikasi terbuka, bukan kunci sistem penuh. Izin dapat dimatikan melalui Setelan Aksesibilitas. Jika tidak diaktifkan, mode dasar bisa gagal menarik aplikasi kembali, termasuk yang dibuka lewat notifikasi.",
                     style = MaterialTheme.typography.bodyMedium, color = KidsColors.TextMuted)

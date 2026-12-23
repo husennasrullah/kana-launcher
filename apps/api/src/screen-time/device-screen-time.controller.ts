@@ -5,7 +5,7 @@ import { DeviceAuthGuard } from '../common/guards/device-auth.guard';
 import { DeviceUser } from '../devices/devices.types';
 import { ScreenTimeService } from './screen-time.service';
 
-/** Endpoint baca untuk Kids Launcher (device token). */
+/** Endpoint baca untuk Kana Launcher (device token). */
 @ApiTags('Screen Time')
 @ApiBearerAuth('JWT')
 @UseGuards(DeviceAuthGuard)
@@ -14,7 +14,7 @@ export class DeviceScreenTimeController {
   constructor(private readonly screenTime: ScreenTimeService) {}
 
   @Get()
-  @ApiOperation({ summary: 'Kids Launcher: ambil aturan screen time device ini' })
+  @ApiOperation({ summary: 'Kana Launcher: ambil aturan screen time device ini' })
   getRules(@CurrentUser() device: DeviceUser) {
     return this.screenTime.listRules(device.deviceId);
   }

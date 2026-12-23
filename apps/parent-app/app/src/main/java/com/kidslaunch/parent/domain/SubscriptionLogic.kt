@@ -10,9 +10,8 @@ data class PlanFeature(val label: String, val free: String, val premium: String,
 
 /** Cermin AGENT.md bagian 4 dan konstanta backend. Harga resmi tetap dari server (`amount` saat create). */
 val PLAN_FEATURES = listOf(
-    PlanFeature("Harga / bulan", "Gratis", "Rp 29.000", "Rp 49.000"),
-    PlanFeature("Device anak", "1", "2", "5"),
-    PlanFeature("App di whitelist", "Maks 5", "Tanpa batas", "Tanpa batas"),
+    PlanFeature("HP anak", "1", "2", "5"),
+    PlanFeature("Aplikasi yang diizinkan", "Maks 5", "Tanpa batas", "Tanpa batas"),
     PlanFeature("Kontrol jarak jauh", "Tidak", "Ya", "Ya"),
     PlanFeature("Riwayat laporan", "Hari ini", "30 hari", "90 hari"),
 )
@@ -42,12 +41,12 @@ fun planAction(current: SubscriptionTier, plan: SubscriptionTier): PlanAction = 
 fun formatRupiah(amount: Long): String =
     "Rp " + NumberFormat.getIntegerInstance(Locale("in", "ID")).format(amount)
 
-/** Snap hanya boleh dimulai dari domain Midtrans yang digunakan backend. */
+/** Halaman bayar hanya boleh dimulai dari domain SumoPod yang digunakan backend. */
 fun isSafePaymentUrl(url: String?): Boolean = runCatching {
     val uri = URI(url ?: return false)
     uri.scheme.equals("https", ignoreCase = true) && uri.userInfo == null &&
         uri.port in listOf(-1, 443) &&
-        uri.host in setOf("app.midtrans.com", "app.sandbox.midtrans.com")
+        uri.host in setOf("pay.sumopod.com", "pay-sandbox.sumopod.com")
 }.getOrDefault(false)
 
 /**

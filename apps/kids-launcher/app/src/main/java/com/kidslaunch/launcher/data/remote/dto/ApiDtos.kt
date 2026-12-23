@@ -1,6 +1,7 @@
 package com.kidslaunch.launcher.data.remote.dto
 
 import com.google.gson.JsonObject
+import com.kidslaunch.shared.AppCategory
 import com.kidslaunch.shared.CommandStatus
 import com.kidslaunch.shared.CommandType
 import com.kidslaunch.shared.UsageEventType
@@ -37,6 +38,8 @@ data class WhitelistedAppDto(
     val appIconUrl: String?,
     val dailyLimitMinutes: Int?,
     val isEnabled: Boolean,
+    /** null = `AUTO` atau nilai yang belum dikenal versi ini */
+    val category: AppCategory? = null,
 )
 
 data class ScreenTimeRuleDto(
@@ -84,4 +87,8 @@ data class BlockedAttemptRequest(val packageName: String)
 // Full snapshot of launchable applications installed on this child device.
 data class InstalledAppDto(val packageName: String, val appName: String)
 data class SyncInstalledAppsRequest(val apps: List<InstalledAppDto>)
-data class InstalledAppsSyncResult(val syncedAt: String, val count: Int)
+/** [missingIcons] null bila server belum mendukung ikon. */
+data class InstalledAppsSyncResult(val syncedAt: String, val count: Int, val missingIcons: List<String>? = null)
+/** [data]: WebP dalam base64. */
+data class AppIconDto(val packageName: String, val data: String)
+data class SyncAppIconsRequest(val icons: List<AppIconDto>)

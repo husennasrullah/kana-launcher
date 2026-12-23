@@ -1,7 +1,7 @@
 {
   "name": "@kids-saas/api",
   "version": "1.0.0",
-  "description": "Kids Launcher SaaS — Backend API",
+  "description": "Kana (Kana Launcher & Kana Parent) — Backend API",
   "private": true,
   "scripts": {
     "build": "nest build",

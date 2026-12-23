@@ -3,6 +3,7 @@ package com.kidslaunch.launcher.data.local.datastore
 import android.content.Context
 import android.util.Log
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -11,6 +12,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.kidslaunch.launcher.domain.CommandEffect
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -29,7 +31,7 @@ data class PairingInfo(
 )
 
 /**
- * Penyimpanan preferensi Kids Launcher: status pairing, PIN orang tua, aturan screen time (cache JSON),
+ * Penyimpanan preferensi Kana Launcher: status pairing, PIN orang tua, aturan screen time (cache JSON),
  * dan waktu sync terakhir.
  */
 @Singleton
@@ -134,46 +136,13 @@ class ChildSettingsDataStore @Inject constructor(
         }
     }
 
-    suspend fun savePendingMessage(message: String) {
-        store.edit { it[KEY_PENDING_MESSAGE] = message }
-    }
-
     suspend fun clearPendingMessage() {
         store.edit { it.remove(KEY_PENDING_MESSAGE) }
     }
 
-    suspend fun setRemoteLocked(locked: Boolean) {
-        store.edit { it[KEY_REMOTE_LOCKED] = locked }
-    }
-
-    /** Tambah [minutes] untuk hari [dateWib] (yyyy-MM-dd). Ganti hari = hitungan mulai dari awal. */
-    suspend fun addExtraMinutes(minutes: Int, dateWib: String) {
-        store.edit {
-            val sameDay = it[KEY_EXTRA_DATE] == dateWib
-            it[KEY_EXTRA_MINUTES] = (if (sameDay) it[KEY_EXTRA_MINUTES] ?: 0 else 0) + minutes
-            it[KEY_EXTRA_DATE] = dateWib
-        }
-    }
-
-    /**
-     * Tandai command sudah ditangani. Atomik di dalam satu `edit`, jadi FCM dan polling yang berlomba
-     * untuk command yang sama hanya satu yang mendapat `true` (efek tidak dijalankan dua kali).
-     * Menyimpan [HANDLED_LIMIT] id terakhir, urutan terlama dulu.
-     */
-    suspend fun claimCommand(id: String): Boolean {
-        var claimed = false
-        store.edit {
-            val ids = it[KEY_HANDLED_COMMANDS].orEmpty().split(',').filter { s -> s.isNotEmpty() }
-            if (id !in ids) {
-                claimed = true
-                it[KEY_HANDLED_COMMANDS] = (ids + id).takeLast(HANDLED_LIMIT).joinToString(",")
-            }
-        }
-        return claimed
-    }
-
-    suspend fun addBlockedPackage(packageName: String) {
-        store.edit { it[KEY_BLOCKED] = (it[KEY_BLOCKED] ?: emptySet()) + packageName }
+    /** Commit the effect and its receipt together, including when FCM races polling. */
+    suspend fun applyCommand(id: String, effect: CommandEffect, dateWib: String) {
+        store.edit { applyCommandOnce(it, id, effect, dateWib) }
     }
 
     /** Buang paket yang sudah tidak ada di whitelist server supaya daftar tidak menumpuk selamanya. */
@@ -194,24 +163,42 @@ class ChildSettingsDataStore @Inject constructor(
         store.edit { it.clear() }
     }
 
-    private companion object {
-        val KEY_DEVICE_ID = stringPreferencesKey("device_id")
-        val KEY_DEVICE_NAME = stringPreferencesKey("device_name")
-        val KEY_DEVICE_TOKEN = stringPreferencesKey("device_token")
-        val KEY_NEEDS_RELINK = booleanPreferencesKey("needs_relink")
-        val KEY_PIN_HASH = stringPreferencesKey("pin_hash")
-        val KEY_SCREEN_TIME_JSON = stringPreferencesKey("screen_time_rules_json")
-        val KEY_LAST_SYNC_AT = longPreferencesKey("last_sync_at")
-        val KEY_PIN_FAILED = intPreferencesKey("pin_failed_count")
-        val KEY_PIN_LOCKED_UNTIL = longPreferencesKey("pin_locked_until")
-        val KEY_PENDING_MESSAGE = stringPreferencesKey("pending_message")
-        val KEY_REMOTE_LOCKED = booleanPreferencesKey("remote_locked")
-        val KEY_EXTRA_MINUTES = intPreferencesKey("extra_minutes")
-        val KEY_EXTRA_DATE = stringPreferencesKey("extra_minutes_date")
-        val KEY_BLOCKED = stringSetPreferencesKey("blocked_packages")
-        val KEY_PROTECTION_CONSENT = booleanPreferencesKey("protection_consent_v1")
-        val KEY_BASIC_PROTECTION = booleanPreferencesKey("basic_protection_chosen")
-        val KEY_HANDLED_COMMANDS = stringPreferencesKey("handled_command_ids")
-        const val HANDLED_LIMIT = 100
+    internal companion object {
+        internal fun applyCommandOnce(prefs: MutablePreferences, id: String, effect: CommandEffect, dateWib: String) {
+            val ids = prefs[KEY_HANDLED_COMMANDS].orEmpty().split(',').filter { it.isNotEmpty() }
+            if (id in ids) return
+            when (effect) {
+                CommandEffect.Lock -> prefs[KEY_REMOTE_LOCKED] = true
+                CommandEffect.Unlock -> prefs[KEY_REMOTE_LOCKED] = false
+                is CommandEffect.ShowMessage -> prefs[KEY_PENDING_MESSAGE] = effect.message
+                is CommandEffect.ExtendTime -> {
+                    val current = if (prefs[KEY_EXTRA_DATE] == dateWib) prefs[KEY_EXTRA_MINUTES] ?: 0 else 0
+                    prefs[KEY_EXTRA_MINUTES] = current + effect.minutes
+                    prefs[KEY_EXTRA_DATE] = dateWib
+                }
+                is CommandEffect.BlockApp -> prefs[KEY_BLOCKED] = prefs[KEY_BLOCKED].orEmpty() + effect.packageName
+                is CommandEffect.Invalid -> Unit
+            }
+            prefs[KEY_HANDLED_COMMANDS] = (ids + id).takeLast(HANDLED_LIMIT).joinToString(",")
+        }
+
+        private val KEY_DEVICE_ID = stringPreferencesKey("device_id")
+        private val KEY_DEVICE_NAME = stringPreferencesKey("device_name")
+        private val KEY_DEVICE_TOKEN = stringPreferencesKey("device_token")
+        private val KEY_NEEDS_RELINK = booleanPreferencesKey("needs_relink")
+        private val KEY_PIN_HASH = stringPreferencesKey("pin_hash")
+        private val KEY_SCREEN_TIME_JSON = stringPreferencesKey("screen_time_rules_json")
+        private val KEY_LAST_SYNC_AT = longPreferencesKey("last_sync_at")
+        private val KEY_PIN_FAILED = intPreferencesKey("pin_failed_count")
+        private val KEY_PIN_LOCKED_UNTIL = longPreferencesKey("pin_locked_until")
+        private val KEY_PENDING_MESSAGE = stringPreferencesKey("pending_message")
+        private val KEY_REMOTE_LOCKED = booleanPreferencesKey("remote_locked")
+        private val KEY_EXTRA_MINUTES = intPreferencesKey("extra_minutes")
+        private val KEY_EXTRA_DATE = stringPreferencesKey("extra_minutes_date")
+        private val KEY_BLOCKED = stringSetPreferencesKey("blocked_packages")
+        private val KEY_PROTECTION_CONSENT = booleanPreferencesKey("protection_consent_v1")
+        private val KEY_BASIC_PROTECTION = booleanPreferencesKey("basic_protection_chosen")
+        private val KEY_HANDLED_COMMANDS = stringPreferencesKey("handled_command_ids")
+        private const val HANDLED_LIMIT = 100
     }
 }

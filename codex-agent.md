@@ -1,6 +1,6 @@
 # Konteks kerja khusus Codex
 
-Terakhir diperbarui: **2026-12-21 — Asia/Jakarta**. Pekerjaan terbaru: Sub-Task 31 di `kids-launcher-saas-plan.md`.
+Terakhir diperbarui **2026-12-23, Asia/Jakarta**. Pekerjaan terbaru ada di Sub-Task 47 pada `kids-launcher-saas-plan.md`.
 
 File ini dibuat atas permintaan pemilik untuk menyimpan konteks lintas sesi Codex. Ini catatan proyek, bukan konfigurasi yang otomatis dimuat oleh Codex. Baca bersama `AGENT.md` dan bagian relevan di `kids-launcher-saas-plan.md`. Instruksi terbaru pemilik menjadi acuan jika ada catatan yang bertentangan.
 
@@ -13,6 +13,7 @@ File ini dibuat atas permintaan pemilik untuk menyimpan konteks lintas sesi Code
 
 ## Cara bekerja dengan pemilik
 
+- Untuk pengujian polish Sub-Task 34, gunakan HP USB melalui ADB. Pemilik meminta menghindari beban RAM emulator. Build Android dijalankan satu per satu, offline, dengan satu worker, heap Gradle maksimum 768 MB, dan kompilasi Kotlin dalam proses Gradle.
 - Bahasa Indonesia, santai, singkat, dan jujur. Pemilik biasa menyapa “bro”.
 - Ketika diminta bekerja, kerjakan sampai hasilnya konkret; jangan berhenti pada penjelasan kemampuan atau rencana.
 - Beri kabar singkat saat mulai dan selama pekerjaan panjang. Jangan mengaku masih mengerjakan sesuatu jika sebenarnya baru memberikan usulan.
@@ -30,12 +31,36 @@ Kids Launcher SaaS untuk anak usia 3–9 tahun, terdiri dari:
 | --- | --- | --- |
 | Launcher di HP anak | `apps/kids-launcher/` | Kotlin, Jetpack Compose, Hilt, Room, DataStore, Retrofit |
 | Aplikasi orang tua | `apps/parent-app/` | Kotlin, Compose, MVVM, Hilt |
-| Backend | `apps/api/` | NestJS, Prisma, PostgreSQL, Redis, FCM, Midtrans |
+| Backend | `apps/api/` | NestJS, Prisma, PostgreSQL, Redis, FCM, SumoPod (QRIS) |
 | Enum, desain dan adapter JSON Android bersama | `packages/shared/android-shared/` | Kotlin Android library |
 
 Direktori ini tercatat bukan repository Git; jangan mengarang branch, commit, atau diff Git. Periksa ulang bila struktur berubah.
 
 ## Fokus dan hasil terbaru
+
+**Sub-Task 47, 23 Desember 2026 WIB.** Firebase lokal aktif. API dev port 3999 memakai kredensial file di luar repo. Kedua APK debug dan token terverifikasi. Parent emulator menerima notifikasi saat aktif dan di latar belakang. Pesan data tanpa aksi mencapai handler Launcher Vivo. Akun FREE. Vivo memakai launcher bawaan, Kana Launcher dihentikan kembali untuk menjaga HP tetap bisa dipakai. Jangan aktifkan mode anak tanpa persetujuan pemilik, PIN orang tua terlupa. Perintah Premium via FCM belum diuji menyeluruh. Lihat docs/firebase-setup.md. Catatan lama mengenai Firebase belum aktif sudah digantikan.
+
+**Sub-Task 46, 23 Desember 2026 WIB.** Pemilik ingin mengubah harga langsung di DB. Migrasi diterapkan di DB dev. API dev dan APK Parent emulator diperbarui. Uji Premium Rp19.900 berhasil di emulator dan Chrome lokal, sudah dikembalikan ke Rp29.000. Family Rp49.000. Lihat docs/harga-paket.md. Tidak ada dashboard, transaksi live, deploy produksi atau konfigurasi Firebase.
+
+**Sub-Task 45, 23 Desember 2026 WIB.** Label paket Akun dan nama aplikasi di notifikasi sudah diperbaiki. API dev port 3999 dan Parent emulator diperbarui. Akun uji kembali Gratis. Vivo tidak terlihat di ADB saat pengujian. Pemilik menunda Firebase. Pertanyaan tentang harga dan promo dijawab tanpa mengubah harga atau alur transaksi.
+
+**Sub-Task 44, 23 Desember 2026 WIB.** Uji Premium sementara berhasil melalui polling dari emulator ke Vivo. Paket Gratis, izin Kalkulator dan jadwal Rabu 06.00–23.59 (60 menit) sudah dipulihkan. Bonus uji 15 menit tetap berlaku sampai pergantian hari WIB. Kedua app di Beranda, sisa 55 menit saat pengecekan. Tab Akun sempat menampilkan Premium setelah perubahan DB langsung hingga Parent dibuka ulang. Lihat plan 44. Tidak ada perubahan kode, transaksi atau pengujian FCM.
+
+**Sub-Task 43, 23 Desember 2026 WIB.** Antrean laporan pulih otomatis setelah reverse 3999 Vivo dipasang kembali. 1.084 catatan terkirim sekitar 25 detik setelah tersambung. Total hari ini 1.203 detik di Vivo dan API. Parent emulator menampilkan pemakaian 20 menit dan sisa 40 menit sesuai Vivo. Beranda Parent sudah mengambil ulang setiap 30 detik saat aktif. APK debug terbaru kedua perangkat cocok dengan build, 85 + 47 tes lulus. API dev, emulator dan kedua container tetap aktif saat pengujian selesai. Konfirmasi lagi koneksi ketika melanjutkan. Belum ada deduplikasi server jika respons hilang setelah penyimpanan.
+
+**Uji 23 Desember 2026 WIB, setelah jeda.** Parent aktif di emulator API 37, Launcher terbaru terpasang di Vivo V2248 via USB dan menjadi Home default, mode dasar. Izin USB Linux sementara sampai kabel dicabut. API dev dan dua container aktif saat uji, reverse 3999 kedua perangkat teruji. Akun FREE, pairing lama. Batas Kalkulator berhasil diuji dan dikembalikan. Laporan Parent kosong saat Vivo mencatat 20 menit. Periksa pemulihan UsageSyncWorker setelah offline, detail di plan 42. Tidak mengubah PIN atau paket.
+
+**Jeda 23 Desember 2026 WIB.** Pemilik meminta lanjut besok. Perubahan tersimpan lokal, belum di-commit. Sub-Task 42 lulus 80 tes API, 46 Parent dan 82 Launcher. Lint Parent 0 error, 8 peringatan. APK Parent terbaru terpasang di Vivo V2248 dan SHA256 cocok. Layar terakhir pratinjau notifikasi dengan data contoh. MainActivity terakhir menampilkan login. Perbaikan FCM Launcher sudah dikompilasi dan diuji lewat unit test, belum dipasang di HP anak.
+
+Saat lanjut, cek ulang ADB nirkabel, reverse port 3999 dan API dev. Prioritas berikutnya uji dua HP dengan akun nyata. Konfigurasi Firebase kedua app dan backend belum tersedia. QRIS masih sandbox. Uji transaksi live menunggu persetujuan pemilik.
+
+**Sub-Task 42.** Batas per aplikasi, waktu tambahan terkonfirmasi, ikon laporan dan notifikasi akun tersedia. Migrasi notifikasi diterapkan ke DB lokal. API dev di port 3999. Uji perangkat menggunakan pratinjau di Vivo. Pengujian produksi dan dua HP masih terbuka.
+
+**Sub-Task 41.** Kana Parent memakai skala lebih ringkas dan menu bawah navy mengambang. Build debug dengan 46 tes lulus dan keempat tab ditinjau di Vivo menggunakan data contoh.
+
+**2026-12-22, Sub-Task 40.** Delapan layar Kana Parent mengikuti [referensi dan ilustrasi login baru](docs/design/parent-app-polish.md). Build debug berhasil. Sebanyak 46 unit test dan lint lulus sebelum penyesuaian akhir waktu pembaruan Beranda dan pilihan daftar aplikasi laporan. APK terpasang lewat ADB nirkabel di Vivo V2248. Checksum cocok dan delapan layar diuji memakai data contoh.
+
+**2026-12-22, Sub-Task 36.** [Landing page Kids Launcher](apps/landing/index.html) mencakup masalah yang dihadapi orang tua, studi kasus fiktif pengaturan hari sekolah dan akhir pekan, cara pemasangan, dan FAQ. Rujukan konteksnya UNICEF Indonesia dan American Academy of Pediatrics. Pemilik meminta tampilan Android asli dengan data baru yang fiktif. Aset pratinjau berasal dari tiga render Compose di Vivo, dua mode beranda anak dan satu dasbor orang tua, dengan profil fiktif Nara dari APK pratinjau terpisah. Ambil gambar dari jendela aplikasi agar notifikasi perangkat tidak ikut. Chrome memuat aset lokal dan lulus pemeriksaan tampilan pada lebar 320–1440 piksel. Tombol Google Play menunggu URL resmi. [Dokumentasi pratinjau, aset, dan rujukan](apps/landing/README.md).
 
 **2026-12-03 — Sub-Task 30 Parent App:** Laporan kini memilih perangkat di tab dan memuat ulang saat dibuka; request lama dibatalkan saat perangkat/rentang berganti. Teks sinkronisasi whitelist, daftar aplikasi dan jadwal menjelaskan jeda penerapan di HP anak. Kartu perangkat naik ke awal Beranda; label aplikasi terlama dan navigasi bawah diperjelas. Pembayaran menampilkan jumlah dari server sebelum WebView, hanya menerima URL awal host Midtrans HTTPS, menolak HTTP dan skema eksternal yang tidak dikenal. Token Parent dienkripsi dengan Android Keystore dan sesi lama dimigrasikan tanpa reset. Build debug/release + 44 tes + lintDebug lulus (15 warning, nol error); APK debug dipasang `-r` ke Vivo USB `10DD650E990001K`, checksum lokal/terpasang `83ea36e30d905d44a1cef5681955d5c807508358d3a7d918db6a484b4eda5f14`. MainActivity berjalan; DataStore memiliki dua token format terenkripsi, tanpa penanda JWT lama. Setelah pemilik membuka lockscreen, fixture Beranda/Laporan dua anak ditinjau di Vivo; menu Bilal/Salsa dan font scale 1,5× terbaca. Screenshot contoh di docs/design/screenshots/parent-improvements/. App dikembalikan ke MainActivity. Pembayaran Midtrans nyata, pemilih multi-perangkat nyata, dan sinkronisasi dua HP belum diuji pada sesi ini. Tidak menjalankan backend/container, mengubah pairing/PIN/whitelist, atau reset data. Rincian di plan Sub-Task 30.
 
@@ -232,9 +257,9 @@ Gunakan `exec-out screencap -p` untuk screenshot. Hindari mengambil/menyimpan la
 - PIN orang tua enam digit, hash PBKDF2-HMAC-SHA256, disimpan lokal. Lockout tiga kesalahan berlangsung satu menit.
 - Screen pinning sudah dilepas di Sub-Task 17; jangan menambahkan kembali `startLockTask()` hanya untuk perubahan tampilan.
 - `UsageTrackingService` menarik pulang aplikasi yang tidak diizinkan/terkunci. Kiosk keras Device Owner belum diimplementasikan.
-- Kategori sekarang ditebak otomatis lokal. Pilihan kategori oleh orang tua adalah Sub-Task 21, belum dibuat.
+- Kategori sekarang ditebak otomatis lokal. Pilihan orang tua (Sub-Task 32) menimpa tebakan.
 - WorkManager sync periodik 15 menit; catatan lama yang menyebut lima menit tidak menggambarkan implementasi.
-- FCM sungguhan, pembayaran Midtrans asli, enkripsi token lokal, dan enforcement limit per aplikasi masih memiliki catatan keterbatasan di `AGENT.md`; jangan mengklaim sudah diverifikasi dalam pekerjaan UI ini.
+- FCM sungguhan, pembayaran SumoPod asli, enkripsi token lokal, dan enforcement limit per aplikasi masih memiliki catatan keterbatasan di `AGENT.md`; jangan mengklaim sudah diverifikasi dalam pekerjaan UI ini.
 
 ## Pekerjaan terbuka
 
@@ -247,7 +272,6 @@ Gunakan `exec-out screencap -p` untuk screenshot. Hindari mengambil/menyimpan la
 - Sub-Task 18: tindak lanjuti penilaian tema malam, cek seluruh layar dan variasi ukuran/font, serta verifikasi fungsi orang tua setelah perubahan visual.
 - Sub-Task 17: masih ada pengujian PIN benar → Settings, reboot, dan service dihentikan sistem menurut catatan proyek.
 - Sub-Task 19: desain Parent telah ditindaklanjuti melalui referensi keluarga dan Sub-Task 25. API nyata untuk inventory, whitelist dan kunci/buka kunci sudah diperiksa pada pekerjaan berikutnya; audit integrasi lengkap Sub-Task 22 serta persetujuan desain akhir tetap terpisah. Riwayat: `docs/design/parent-app-polish.md`.
-- Sub-Task 21: kategori aplikasi pilihan orang tua belum dikerjakan.
 
 Jangan menandai sub-task selesai hanya karena APK berhasil dibuat atau dipasang.
 

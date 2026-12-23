@@ -14,7 +14,7 @@ object ParentNotifications {
             CHANNEL_ID,
             "Peringatan anak",
             NotificationManager.IMPORTANCE_HIGH,
-        ).apply { description = "Waktu layar habis dan percobaan membuka app yang diblokir" }
+        ).apply { description = "Waktu layar habis dan percobaan membuka aplikasi yang tidak diizinkan" }
         manager.createNotificationChannel(channel)
     }
 }

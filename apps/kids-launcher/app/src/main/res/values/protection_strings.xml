@@ -1,4 +1,4 @@
 <resources>
     <string name="app_protection_name">Perlindungan Aplikasi Anak</string>
-    <string name="app_protection_description">Mengenali perpindahan aplikasi untuk kembali ke Kids Launcher ketika aplikasi tidak diizinkan atau waktu anak habis. Tidak membaca pesan, isi layar, atau notifikasi. Aktifkan hanya setelah menyetujui penjelasan di Kids Launcher Anak.</string>
+    <string name="app_protection_description">Mengenali perpindahan aplikasi untuk kembali ke Kana Launcher ketika aplikasi tidak diizinkan atau waktu anak habis. Tidak membaca pesan, isi layar, atau notifikasi. Aktifkan hanya setelah menyetujui penjelasan di Kana Launcher.</string>
 </resources>

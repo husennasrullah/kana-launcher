@@ -49,7 +49,7 @@ fun ParentUnlockDialog(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text("Khusus Orang Tua", style = MaterialTheme.typography.titleLarge, color = KidsColors.TextDark)
+            Text("Khusus Orang Tua", style = MaterialTheme.typography.titleLarge, color = KidsColors.TextPrimary)
             Text("Masukkan PIN 6 digit", style = MaterialTheme.typography.bodyMedium, color = KidsColors.TextMuted)
             PinDots(filled = state.input.length, shakeTrigger = state.shakeTrigger)
             Text(

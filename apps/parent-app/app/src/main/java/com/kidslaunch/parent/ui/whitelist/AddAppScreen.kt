@@ -1,6 +1,5 @@
 package com.kidslaunch.parent.ui.whitelist
 
-import com.kidslaunch.shared.brand.BrandOutlinedButton as OutlinedButton
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -47,36 +46,33 @@ fun AddAppScreen(
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(state.syncedAt?.let { "Data HP anak: ${timeAgo(parseInstant(it), Instant.now())}" } ?: "Belum ada data dari HP anak",
                         Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = ParentColors.TextMuted)
-                    OutlinedButton(onClick = onRefresh, enabled = !state.refreshing && !state.adding) {
-                        if (state.refreshing) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                        else Icon(Icons.Default.Refresh, null, Modifier.size(16.dp))
-                        Spacer(Modifier.width(6.dp))
+                    ParentButton(onClick = onRefresh, enabled = !state.refreshing && !state.adding, tone = ButtonTone.Light, compact = true) {
+                        if (state.refreshing) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = LocalContentColor.current)
+                        else Icon(Icons.Default.Refresh, null, Modifier.size(18.dp))
                         Text("Muat ulang")
                     }
                 }
             }
             if (state.syncedAt == null) {
                 item {
-                    EmptyPanel("Menunggu HP anak", "Buka Kids Launcher di HP anak dan pastikan tersambung internet. Setelah data terkirim ke server, ketuk Muat ulang.",
+                    EmptyPanel("Menunggu HP anak", "Buka Kana Launcher di HP anak dan pastikan tersambung internet. Tunggu sebentar, lalu ketuk Muat ulang.",
                         icon = Icons.Default.Phone)
                 }
             } else {
-                item { OutlinedTextField(query, { query = it }, label = { Text("Cari aplikasi") }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
-                item { Text("Muat ulang membaca data terakhir di server. Pemindaian baru dilakukan oleh HP anak saat tersambung.", style = MaterialTheme.typography.bodySmall, color = ParentColors.TextMuted) }
+                item { OutlinedTextField(query, { query = it }, label = { Text("Cari aplikasi") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.small, colors = parentFieldColors()) }
+                item { Text("Aplikasi baru belum muncul? Buka Kana Launcher di HP anak, lalu ketuk Muat ulang.", style = MaterialTheme.typography.bodySmall, color = ParentColors.TextMuted) }
                 item { Text("${available.size} aplikasi tersedia · ${state.existing.size} sudah dipilih", style = MaterialTheme.typography.labelMedium, color = ParentColors.TextMuted) }
                 if (available.isEmpty()) item {
                     EmptyPanel(if (query.isNotBlank()) "Aplikasi tidak ditemukan" else if (state.apps.isEmpty()) "Belum ada aplikasi yang bisa dibuka" else "Semua aplikasi sudah dipilih",
-                        if (query.isNotBlank()) "Coba nama aplikasi atau kata pencarian lain." else "Daftar mengikuti aplikasi terpasang saat sinkronisasi terakhir.")
+                        if (query.isNotBlank()) "Coba nama aplikasi atau kata pencarian lain." else "Pasang aplikasi baru di HP anak, lalu ketuk Muat ulang.")
                 }
                 items(available, key = { it.packageName }) { app ->
-                    ParentCard {
+                    ParentCard(contentPadding = PaddingValues(14.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            InitialBadge(app.appName)
-                            Column(Modifier.weight(1f)) {
-                                Text(app.appName, style = MaterialTheme.typography.titleSmall)
-                                Text(app.packageName, style = MaterialTheme.typography.bodySmall, color = ParentColors.TextMuted)
-                            }
-                            TextButton(onClick = { onAdd(app.packageName, app.appName) }, enabled = !state.adding) { Text("Tambah") }
+                            AppIconBadge(app.appName, app.icon)
+                            Text(app.appName, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                            ParentButton(onClick = { onAdd(app.packageName, app.appName) }, enabled = !state.adding, tone = ButtonTone.Soft, compact = true) { Text("Tambah") }
                         }
                     }
                 }

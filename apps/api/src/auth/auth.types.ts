@@ -18,3 +18,6 @@ export interface AuthTokens {
   accessToken: string;
   refreshToken: string;
 }
+
+/** Kunci Redis untuk hash refresh token yang masih berlaku. */
+export const refreshKey = (userId: string) => `refresh:${userId}`;

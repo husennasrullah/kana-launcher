@@ -1,5 +1,6 @@
 package com.kidslaunch.parent.data.remote
 
+import com.kidslaunch.parent.data.remote.dto.ParentNotificationDto
 import com.kidslaunch.parent.data.remote.dto.AddAppRequest
 import com.kidslaunch.parent.data.remote.dto.ApiResponse
 import com.kidslaunch.parent.data.remote.dto.AuthResponse
@@ -7,6 +8,7 @@ import com.kidslaunch.parent.data.remote.dto.ChildDeviceDto
 import com.kidslaunch.parent.data.remote.dto.CreateCommandRequest
 import com.kidslaunch.parent.data.remote.dto.CreateSubscriptionRequest
 import com.kidslaunch.parent.data.remote.dto.CreateSubscriptionResponse
+import com.kidslaunch.parent.data.remote.dto.DeleteAccountRequest
 import com.kidslaunch.parent.data.remote.dto.FcmTokenRequest
 import com.kidslaunch.parent.data.remote.dto.LoginRequest
 import com.kidslaunch.parent.data.remote.dto.PairingCodeDto
@@ -59,6 +61,10 @@ interface ApiService {
     @PATCH("users/me")
     suspend fun updateMe(@Body body: UpdateProfileRequest): ApiResponse<ProfileDto>
 
+    /** Permanen: akun, semua device anak, riwayat, dan langganan. Password salah → 403. */
+    @POST("users/me/delete")
+    suspend fun deleteAccount(@Body body: DeleteAccountRequest): ApiResponse<Unit>
+
     @PATCH("users/me/fcm-token")
     suspend fun registerFcmToken(@Body body: FcmTokenRequest): ApiResponse<Unit>
 
@@ -93,6 +99,16 @@ interface ApiService {
         @Path("appId") appId: String,
         @Body body: UpdateAppRequest,
     ): ApiResponse<WhitelistedAppDto>
+
+    @PATCH("devices/{id}/apps/{appId}")
+    suspend fun updateAppLimit(
+        @Path("id") deviceId: String,
+        @Path("appId") appId: String,
+        @Body body: okhttp3.RequestBody,
+    ): ApiResponse<WhitelistedAppDto>
+
+    @GET("users/me/notifications")
+    suspend fun notifications(): ApiResponse<List<ParentNotificationDto>>
 
     @DELETE("devices/{id}/apps/{appId}")
     suspend fun deleteApp(@Path("id") deviceId: String, @Path("appId") appId: String): ApiResponse<Unit>

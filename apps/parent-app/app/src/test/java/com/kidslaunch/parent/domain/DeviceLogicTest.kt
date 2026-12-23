@@ -12,6 +12,17 @@ class DeviceLogicTest {
     private val now = Instant.parse("2026-11-04T06:00:00Z")
 
     @Test
+    fun remainingLabelMatchesLauncherWithoutChangingSeconds() {
+        val status = ScreenTimeStatus(1203, 60)
+        assertEquals(2397L, status.remainingSeconds)
+        assertEquals("40 menit", status.remainingLabel)
+        assertEquals("40 menit", ScreenTimeStatus(1200, 60).remainingLabel)
+        assertEquals("1 menit", ScreenTimeStatus(3599, 60).remainingLabel)
+        assertEquals("0 menit", ScreenTimeStatus(3600, 60).remainingLabel)
+        assertNull(ScreenTimeStatus(1203, null).remainingLabel)
+    }
+
+    @Test
     fun `timeAgo`() {
         assertEquals("Belum pernah terhubung", timeAgo(null, now))
         assertEquals("Baru saja", timeAgo(now.minusSeconds(30), now))
@@ -28,6 +39,9 @@ class DeviceLogicTest {
         assertEquals("45 m", formatDuration(2700))
         assertEquals("1 j", formatDuration(3600))
         assertEquals("1 j 20 m", formatDuration(4800))
+        assertEquals("0 menit", formatDuration(0, longUnits = true))
+        assertEquals("<1 menit", formatDuration(20, longUnits = true))
+        assertEquals("1 jam 20 menit", formatDuration(4800, longUnits = true))
     }
 
     @Test

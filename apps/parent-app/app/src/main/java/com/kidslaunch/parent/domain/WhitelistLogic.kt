@@ -16,8 +16,8 @@ fun packageNameError(value: String): String? = when {
 }
 
 fun appNameError(value: String): String? = when {
-    value.isBlank() -> "Nama app wajib diisi"
-    value.trim().length > 100 -> "Nama app maksimal 100 karakter"
+    value.isBlank() -> "Nama aplikasi wajib diisi"
+    value.trim().length > 100 -> "Nama aplikasi maksimal 100 karakter"
     else -> null
 }
 
@@ -25,7 +25,7 @@ fun appNameError(value: String): String? = when {
 fun isAtAppLimit(tier: SubscriptionTier?, currentCount: Int): Boolean =
     tier == SubscriptionTier.FREE && currentCount >= FREE_MAX_APPS
 
-data class InstalledApp(val packageName: String, val appName: String)
+data class InstalledApp(val packageName: String, val appName: String, val icon: String? = null)
 
 /** Only show apps reported by this child and not already selected; search labels or exact package fragments. */
 fun availableInstalledApps(all: List<InstalledApp>, alreadyAdded: Set<String>, query: String): List<InstalledApp> {

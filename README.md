@@ -74,8 +74,8 @@ docker compose exec api npx prisma db seed
 **Backend:**
 - NestJS (TypeScript) + Prisma ORM
 - PostgreSQL 16 + Redis 7
-- Firebase FCM untuk push notification
-- Midtrans untuk payment gateway
+- Firebase FCM untuk push notification. Lihat [panduan setup dan pengujian Firebase](docs/firebase-setup.md).
+- SumoPod Managed Payment (QRIS) untuk payment gateway
 - Docker + Nginx + Let's Encrypt
 
 **Android:**

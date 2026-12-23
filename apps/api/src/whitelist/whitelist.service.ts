@@ -19,6 +19,7 @@ const APP_SELECT = {
   appIconUrl: true,
   dailyLimitMinutes: true,
   isEnabled: true,
+  category: true,
   createdAt: true,
 } satisfies Prisma.WhitelistedAppSelect;
 
@@ -35,7 +36,7 @@ export class WhitelistService {
     return this.listApps(deviceId);
   }
 
-  /** Untuk Kids Launcher (device sudah terautentikasi, tanpa cek ownership). */
+  /** Untuk Kana Launcher (device sudah terautentikasi, tanpa cek ownership). */
   listApps(deviceId: string) {
     return this.prisma.whitelistedApp.findMany({
       where: { childDeviceId: deviceId },
@@ -69,6 +70,7 @@ export class WhitelistService {
             appName: dto.appName,
             appIconUrl: dto.appIconUrl,
             dailyLimitMinutes: dto.dailyLimitMinutes,
+            category: dto.category,
           },
           select: APP_SELECT,
         });
@@ -76,7 +78,7 @@ export class WhitelistService {
     } catch (e) {
       // P2002 = unique (childDeviceId, packageName) bentrok
       if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
-        throw new ConflictException('App sudah ada di whitelist');
+        throw new ConflictException('Aplikasi ini sudah ada di daftar');
       }
       throw e;
     }
@@ -88,10 +90,14 @@ export class WhitelistService {
     // Field undefined diabaikan Prisma; null pada dailyLimitMinutes menghapus batas
     const result = await this.prisma.whitelistedApp.updateMany({
       where: { id: appId, childDeviceId: deviceId },
-      data: { isEnabled: dto.isEnabled, dailyLimitMinutes: dto.dailyLimitMinutes },
+      data: {
+        isEnabled: dto.isEnabled,
+        dailyLimitMinutes: dto.dailyLimitMinutes,
+        category: dto.category,
+      },
     });
     if (result.count === 0) {
-      throw new NotFoundException('App tidak ditemukan di whitelist');
+      throw new NotFoundException('Aplikasi tidak ditemukan di daftar');
     }
 
     return this.prisma.whitelistedApp.findUniqueOrThrow({
@@ -107,7 +113,7 @@ export class WhitelistService {
       where: { id: appId, childDeviceId: deviceId },
     });
     if (result.count === 0) {
-      throw new NotFoundException('App tidak ditemukan di whitelist');
+      throw new NotFoundException('Aplikasi tidak ditemukan di daftar');
     }
   }
 }

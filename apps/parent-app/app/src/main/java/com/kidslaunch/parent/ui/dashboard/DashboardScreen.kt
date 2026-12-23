@@ -1,24 +1,29 @@
 package com.kidslaunch.parent.ui.dashboard
 
-import com.kidslaunch.shared.brand.BrandLockup
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.kidslaunch.parent.R
+import com.kidslaunch.parent.data.remote.dto.UsageAppDto
 import com.kidslaunch.parent.domain.WIB
+import com.kidslaunch.parent.domain.formatDuration
 import com.kidslaunch.parent.ui.common.*
 import com.kidslaunch.parent.ui.theme.ParentColors
-import java.time.Instant
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -27,40 +32,56 @@ const val DASHBOARD_POLL_MS = 30_000L
 
 @Composable
 fun DashboardScreen(
-    state: DashboardUiState, onDeviceClick: (String) -> Unit, onAddDevice: () -> Unit,
-    onRetry: () -> Unit, onViewDevices: () -> Unit, onViewReports: () -> Unit,
+    state: DashboardUiState,
+    onDeviceClick: (String) -> Unit,
+    onAddDevice: () -> Unit,
+    onRetry: () -> Unit,
+    onOpenSchedule: (String) -> Unit,
+    onOpenApps: (String) -> Unit,
     modifier: Modifier = Modifier,
+    parentName: String? = null,
+    onNotifications: (() -> Unit)? = null,
 ) {
-    Scaffold(modifier = modifier, topBar = { FamilyHeader() }) { padding ->
+    val now = state.updatedAt
+    Scaffold(
+        modifier = modifier,
+        topBar = { DashboardHeading(parentName, now.atZone(WIB).toLocalDate(), onNotifications) },
+    ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             when {
                 state.loading -> FullScreenLoading()
                 state.devices.isEmpty() && state.error != null -> ErrorState(state.error, onRetry)
-                state.devices.isEmpty() -> EmptyPanel("Keluarga terhubung, hati lebih tenang", "Hubungkan HP anak untuk mulai membangun kebiasaan digital yang sehat.",
-                    actionLabel = "Hubungkan HP anak", onAction = onAddDevice)
-                else -> {
-                    val now = remember(state.devices) { Instant.now() }
-                    LazyColumn(contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp),
-                        verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                else -> LazyColumn(
+                    contentPadding = PaddingValues(start = 22.dp, end = 22.dp, top = 14.dp, bottom = 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(18.dp),
+                ) {
+                    if (state.devices.isEmpty()) {
                         item {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                Text("Aktivitas anak", style = MaterialTheme.typography.titleMedium)
-                                Text("${state.devices.size} perangkat", style = MaterialTheme.typography.labelMedium, color = ParentColors.TextMuted)
+                            EmptyPanel(
+                                "Hubungkan HP anak",
+                                "Setelah terhubung, kamu bisa memilih aplikasi dan mengatur waktu bermain.",
+                                actionLabel = "Hubungkan HP anak",
+                                onAction = onAddDevice,
+                            )
+                        }
+                    }
+                    state.error?.let { message ->
+                        item {
+                            Column {
+                                Text("Gagal memperbarui: $message", color = ParentColors.Red, style = MaterialTheme.typography.bodySmall)
+                                TextButton(onClick = onRetry) { Text("Coba lagi") }
                             }
                         }
-                        state.error?.let { message -> item { Text("Gagal memperbarui: $message", color = ParentColors.Red, style = MaterialTheme.typography.bodySmall) } }
-                        items(state.devices, key = { it.device.id }) { overview ->
-                            DeviceCard(overview, now, { onDeviceClick(overview.device.id) })
-                        }
-                        item { WeekOverview() }
-                        item { FamilyBanner("Kebiasaan baik, mulai dari rumah.", "Ada waktu bermain. Ada waktu bersama.", illustrated = true) }
-                        item {
-                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Text("Untuk orang tua", style = MaterialTheme.typography.titleMedium)
-                                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    QuickAccess("Perangkat anak", "Kelola & atur jadwal", Icons.Default.Face, Modifier.weight(1f), onViewDevices)
-                                    QuickAccess("Laporan aktivitas", "Lihat kebiasaannya", Icons.Default.DateRange, Modifier.weight(1f), onViewReports)
-                                }
+                    }
+                    items(state.devices, key = { it.device.id }) { overview ->
+                        val id = overview.device.id
+                        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                            DeviceCard(overview, now, { onDeviceClick(id) })
+                            DeviceShortcuts({ onOpenSchedule(id) }, { onOpenApps(id) })
+                            if (overview.topApp != null) MostUsedApp(overview.topApp, overview.topIcon)
+                            else if (overview.status != null) {
+                                Text("Belum ada aktivitas tercatat hari ini", style = MaterialTheme.typography.bodySmall,
+                                    color = ParentColors.TextMuted)
                             }
                         }
                     }
@@ -70,52 +91,76 @@ fun DashboardScreen(
     }
 }
 
-@Composable
-private fun FamilyHeader() {
-    Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 22.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        BrandLockup("Orang Tua", modifier = Modifier.weight(1f))
-        Surface(shape = RoundedCornerShape(12.dp), color = ParentColors.Soft) {
-            Text(LocalDate.now(WIB).format(DateTimeFormatter.ofPattern("d MMM", Locale("id", "ID"))),
-                style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp))
-        }
-    }
-}
+private val indonesian = Locale.forLanguageTag("id-ID")
+private val dayFormat = DateTimeFormatter.ofPattern("EEEE", indonesian)
+private val dateFormat = DateTimeFormatter.ofPattern("d MMMM", indonesian)
 
 @Composable
-private fun WeekOverview() {
-    val today = LocalDate.now(WIB)
-    val monday = today.minusDays(today.dayOfWeek.value - 1L)
-    val days = listOf("Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min")
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("Minggu ini", style = MaterialTheme.typography.titleSmall)
-            Text("${monday.format(DateTimeFormatter.ofPattern("d MMM", Locale("id", "ID")))} – ${monday.plusDays(6).format(DateTimeFormatter.ofPattern("d MMM", Locale("id", "ID")))}",
-                style = MaterialTheme.typography.bodySmall, color = ParentColors.TextMuted)
+private fun DashboardHeading(name: String?, date: LocalDate, onNotifications: (() -> Unit)?) {
+    Row(
+        Modifier.fillMaxWidth().statusBarsPadding().padding(start = 24.dp, end = 18.dp, top = 18.dp, bottom = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text("${date.format(dayFormat)},", style = MaterialTheme.typography.bodySmall, color = ParentColors.TextMuted)
+                Text(date.format(dateFormat), style = MaterialTheme.typography.labelMedium, color = ParentColors.Primary)
+            }
+            val greeting = name?.trim()?.takeIf { it.isNotEmpty() }?.let { "Halo, $it 👋" } ?: "Halo, Orang Tua 👋"
+            Text(greeting, style = MaterialTheme.typography.headlineLarge, modifier = Modifier.semantics { heading() })
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            days.forEachIndexed { i, label ->
-                val date = monday.plusDays(i.toLong())
-                val active = date == today
-                Surface(modifier = Modifier.weight(1f), shape = RoundedCornerShape(18.dp), color = if (active) ParentColors.Ink else ParentColors.Soft) {
-                    Column(Modifier.padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Text(label, style = MaterialTheme.typography.labelSmall, color = if (active) Color.White else ParentColors.TextMuted)
-                        Text(date.dayOfMonth.toString(), style = MaterialTheme.typography.titleSmall, color = if (active) Color.White else ParentColors.TextDark)
-                        Surface(Modifier.size(4.dp), shape = CircleShape, color = if (active) ParentColors.Accent else Color.Transparent) {}
-                    }
-                }
+        if (onNotifications != null) {
+            IconButton(onClick = onNotifications) {
+                Icon(Icons.Default.Notifications, "Notifikasi", tint = ParentColors.TextMuted)
             }
         }
     }
 }
 
 @Composable
-private fun QuickAccess(title: String, subtitle: String, icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier, onClick: () -> Unit) {
-    Surface(onClick = onClick, modifier = modifier, shape = RoundedCornerShape(20.dp), color = ParentColors.Soft) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Icon(icon, null, tint = ParentColors.Primary, modifier = Modifier.size(24.dp))
-            Text(title, style = MaterialTheme.typography.titleSmall)
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = ParentColors.TextMuted)
+private fun DeviceShortcuts(onSchedule: () -> Unit, onApps: () -> Unit) {
+    val appsIcon = ImageVector.vectorResource(R.drawable.ic_app_grid)
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        if (maxWidth / LocalDensity.current.fontScale >= 252.dp) {
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                DeviceShortcut("Atur jadwal", Icons.Default.DateRange, ParentColors.Sky, Modifier.weight(1f), onSchedule)
+                DeviceShortcut("Kelola aplikasi", appsIcon, ParentColors.Peach, Modifier.weight(1f), onApps)
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                DeviceShortcut("Atur jadwal", Icons.Default.DateRange, ParentColors.Sky, Modifier.fillMaxWidth(), onSchedule)
+                DeviceShortcut("Kelola aplikasi", appsIcon, ParentColors.Peach, Modifier.fillMaxWidth(), onApps)
+            }
+        }
+    }
+}
+
+@Composable
+private fun DeviceShortcut(label: String, icon: ImageVector, tone: Color, modifier: Modifier, onClick: () -> Unit) {
+    ParentSurface(modifier, color = tone, onClick = onClick) {
+        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Surface(shape = CircleShape, color = Color.White.copy(alpha = .42f)) {
+                Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
+                    Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp), tint = ParentColors.Ink)
+                }
+            }
+            Text(label, style = MaterialTheme.typography.titleMedium)
+        }
+    }
+}
+
+@Composable
+private fun MostUsedApp(app: UsageAppDto, icon: String?) {
+    val name = app.appName ?: app.packageName
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SectionLabel("Paling lama hari ini")
+        ParentCard(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 9.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                AppIconBadge(name, icon, Modifier.size(36.dp))
+                Text(name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                Text(formatDuration(app.seconds, longUnits = true), style = MaterialTheme.typography.titleSmall, color = ParentColors.Primary)
+            }
         }
     }
 }

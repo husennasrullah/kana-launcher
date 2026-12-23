@@ -23,15 +23,15 @@ fun DefaultHomeScreen(onRequestDefaultHome: () -> Unit) {
             verticalArrangement = Arrangement.Center,
         ) {
             KidsCard {
-                BrandLockup("Anak", dark = true)
+                BrandLockup("Kana Launcher", dark = KidsColors.Dark)
                 PlayIllustration("LOCK")
                 Text("Jadikan layar utama anak", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
                 Text(
-                    "Ayah/Bunda, pilih Kids Launcher Anak sebagai aplikasi Home default agar tombol Home kembali ke ruang anak.",
+                    "Ayah/Bunda, pilih Kana Launcher sebagai aplikasi Home default agar tombol Home kembali ke ruang anak.",
                     style = MaterialTheme.typography.bodyLarge, color = KidsColors.TextMuted, textAlign = TextAlign.Center,
                 )
                 Text(
-                    "Tekan tombol di bawah, pilih Kids Launcher Anak, lalu konfirmasi pilihan. Di beberapa HP, pilih melalui Setelan → Aplikasi default → Launcher.",
+                    "Tekan tombol di bawah, pilih Kana Launcher, lalu konfirmasi pilihan. Di beberapa HP, pilih melalui Setelan → Aplikasi default → Launcher.",
                     style = MaterialTheme.typography.bodyMedium, color = KidsColors.TextMuted, textAlign = TextAlign.Center,
                 )
                 KidsButton(onClick = onRequestDefaultHome, modifier = Modifier.padding(top = 8.dp)) {

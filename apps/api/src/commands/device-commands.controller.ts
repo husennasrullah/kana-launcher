@@ -5,7 +5,7 @@ import { DeviceAuthGuard } from '../common/guards/device-auth.guard';
 import { DeviceUser } from '../devices/devices.types';
 import { CommandsService } from './commands.service';
 
-/** Endpoint untuk Kids Launcher (device token). */
+/** Endpoint untuk Kana Launcher (device token). */
 @ApiTags('Commands')
 @ApiBearerAuth('JWT')
 @UseGuards(DeviceAuthGuard)
@@ -14,14 +14,14 @@ export class DeviceCommandsController {
   constructor(private readonly commands: CommandsService) {}
 
   @Get('pending')
-  @ApiOperation({ summary: 'Kids Launcher: ambil command yang belum dieksekusi (fallback FCM)' })
+  @ApiOperation({ summary: 'Kana Launcher: ambil command yang belum dieksekusi (fallback FCM)' })
   pending(@CurrentUser() device: DeviceUser) {
     return this.commands.getPendingCommands(device.deviceId);
   }
 
   @Patch(':commandId/ack')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Kids Launcher: tandai command sudah dieksekusi' })
+  @ApiOperation({ summary: 'Kana Launcher: tandai command sudah dieksekusi' })
   async ack(@CurrentUser() device: DeviceUser, @Param('commandId') commandId: string) {
     await this.commands.acknowledgeCommand(device.deviceId, commandId);
     return null;

@@ -1,5 +1,6 @@
 package com.kidslaunch.launcher.ui.home
 
+import com.kidslaunch.shared.brand.BrandColors
 import com.kidslaunch.shared.brand.BrandShapes
 import android.content.Context
 import android.content.pm.PackageManager
@@ -34,13 +35,14 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.kidslaunch.launcher.ui.theme.KidsColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Satu tile app: ikon 80dp (PackageManager, fallback URL dari server via Coil), label, ripple saat ditekan. */
+/** Satu tile app: ikon 96dp (PackageManager, fallback URL dari server via Coil), label, ripple saat ditekan. */
 @Composable
 fun AppGridItem(
     appName: String,
@@ -50,12 +52,6 @@ fun AppGridItem(
     modifier: Modifier = Modifier,
     limitReached: Boolean = false,
 ) {
-    val context = LocalContext.current
-    var icon by remember(packageName) { mutableStateOf<ImageBitmap?>(null) }
-    LaunchedEffect(packageName) {
-        icon = withContext(Dispatchers.IO) { loadInstalledIcon(context, packageName) }
-    }
-
     Column(
         modifier = modifier
             .shadow(3.dp, BrandShapes.large)
@@ -66,28 +62,39 @@ fun AppGridItem(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Box(Modifier.size(80.dp).clip(BrandShapes.medium).alpha(if (limitReached) 0.4f else 1f), contentAlignment = Alignment.Center) {
-            val bitmap = icon
-            when {
-                bitmap != null -> Image(bitmap, contentDescription = appName, modifier = Modifier.size(80.dp), contentScale = ContentScale.Fit)
-                !iconUrl.isNullOrBlank() -> AsyncImage(iconUrl, contentDescription = appName, modifier = Modifier.size(80.dp))
-                else -> Box(Modifier.size(80.dp).background(KidsColors.Secondary.copy(alpha = 0.3f)), contentAlignment = Alignment.Center) {
-                    Text(appName.take(1).uppercase(), style = MaterialTheme.typography.headlineMedium, color = KidsColors.TextDark)
-                }
-            }
-        }
+        AppIcon(appName, packageName, iconUrl, 96.dp, Modifier.alpha(if (limitReached) 0.4f else 1f))
         Text(
             text = appName,
             style = MaterialTheme.typography.titleMedium,
-            color = KidsColors.TextDark,
+            color = KidsColors.TextPrimary,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),
         )
         if (limitReached) {
-            Text("Waktunya habis, main lagi besok", style = MaterialTheme.typography.labelMedium,
-                color = KidsColors.Accent, textAlign = TextAlign.Center)
+            Text("Besok lagi ya", style = MaterialTheme.typography.labelMedium,
+                color = KidsColors.TextPrimary, textAlign = TextAlign.Center)
+        }
+    }
+}
+
+@Composable
+internal fun AppIcon(appName: String, packageName: String, iconUrl: String?, size: Dp, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    var icon by remember(packageName) { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(packageName) {
+        icon = withContext(Dispatchers.IO) { loadInstalledIcon(context, packageName) }
+    }
+    Box(modifier.size(size).clip(RoundedCornerShape(size / 4)), contentAlignment = Alignment.Center) {
+        val bitmap = icon
+        when {
+            bitmap != null -> Image(bitmap, contentDescription = null, modifier = Modifier.size(size), contentScale = ContentScale.Fit)
+            !iconUrl.isNullOrBlank() -> AsyncImage(iconUrl, contentDescription = null, modifier = Modifier.size(size))
+            else -> Box(Modifier.size(size).background(BrandColors.Cream), contentAlignment = Alignment.Center) {
+                Text(appName.take(1).uppercase(), color = BrandColors.Navy,
+                    style = if (size < 60.dp) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineLarge)
+            }
         }
     }
 }

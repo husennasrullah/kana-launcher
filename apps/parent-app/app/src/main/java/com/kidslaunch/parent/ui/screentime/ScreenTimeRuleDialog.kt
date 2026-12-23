@@ -1,6 +1,6 @@
 package com.kidslaunch.parent.ui.screentime
 
-import com.kidslaunch.shared.brand.BrandOutlinedButton as OutlinedButton
+import com.kidslaunch.parent.ui.common.ParentOutlinedButton as OutlinedButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row

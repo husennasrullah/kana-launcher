@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -92,11 +93,11 @@ fun DevicesScreen(
                     LazyColumn(contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 100.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         item { SectionIntro("Terhubung dengan keluarga", "Kelola perangkat dan pengaturan setiap anak.") }
                         items(state.devices, key = { it.id }) { device ->
-                            Card(Modifier.fillMaxWidth().clickable { onOpen(device.id) }, colors = CardDefaults.cardColors(containerColor = androidx.compose.ui.graphics.Color.White)) {
-                                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    InitialBadge(device.deviceName)
+                            ParentSurface(Modifier.fillMaxWidth(), onClick = { onOpen(device.id) }, shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp)) {
+                                Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    InitialBadge(device.deviceName, androidx.compose.ui.Modifier.size(52.dp))
                                     Column(Modifier.weight(1f)) {
-                                        Text(device.deviceName, style = MaterialTheme.typography.titleMedium)
+                                        Text(device.deviceName, style = MaterialTheme.typography.titleLarge)
                                         Text(
                                             timeAgo(parseInstant(device.lastSeenAt), now),
                                             style = MaterialTheme.typography.bodySmall,
@@ -136,7 +137,7 @@ fun DevicesScreen(
         AlertDialog(
             onDismissRequest = { deleting = null },
             title = { Text("Hapus ${device.deviceName}?") },
-            text = { Text("HP anak akan lepas dari akun ini dan kembali ke layar pairing. Aturan dan app yang sudah diatur ikut tidak berlaku.") },
+            text = { Text("HP anak akan lepas dari akun ini dan harus dihubungkan ulang dengan kode. Semua aturan dan pilihan aplikasinya tidak berlaku lagi.") },
             confirmButton = {
                 TextButton(onClick = {
                     onDelete(device.id)
@@ -154,7 +155,7 @@ private fun RenameDialog(initial: String, onDismiss: () -> Unit, onConfirm: (Str
     val valid = name.isNotBlank() && name.trim().length <= 100
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Ganti nama device") },
+        title = { Text("Ganti nama perangkat") },
         text = {
             OutlinedTextField(
                 value = name,

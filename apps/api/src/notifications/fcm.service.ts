@@ -58,7 +58,7 @@ export class FcmService {
       if (code && INVALID_TOKEN_CODES.has(code)) {
         return { ok: false, tokenInvalid: true };
       }
-      this.logger.warn(`Gagal mengirim FCM: ${code ?? (e as Error).message}`);
+      this.logger.warn(`Gagal mengirim FCM: ${code ?? 'unknown'}`);
       return { ok: false };
     }
   }
@@ -69,21 +69,20 @@ export class FcmService {
     if (this.initAttempted) return null;
     this.initAttempted = true;
 
-    const raw = this.config.get<string>('FIREBASE_SERVICE_ACCOUNT_JSON');
-    if (!raw) {
-      this.logger.warn('FIREBASE_SERVICE_ACCOUNT_JSON kosong; pengiriman FCM dinonaktifkan');
+    const file = this.config.get<string>('FIREBASE_SERVICE_ACCOUNT_FILE')?.trim();
+    const raw = this.config.get<string>('FIREBASE_SERVICE_ACCOUNT_JSON')?.trim();
+    if (!file && !raw) {
+      this.logger.warn('Kredensial Firebase belum diatur; pengiriman FCM dinonaktifkan');
       return null;
     }
 
     try {
-      const credential = admin.credential.cert(JSON.parse(raw));
+      const credential = admin.credential.cert(file || JSON.parse(raw!));
       const app = admin.apps.length ? admin.app() : admin.initializeApp({ credential });
       this.messaging = app.messaging();
       return this.messaging;
-    } catch (e) {
-      this.logger.error(
-        `Kredensial Firebase tidak valid; pengiriman FCM dinonaktifkan: ${(e as Error).message}`,
-      );
+    } catch {
+      this.logger.error('Kredensial Firebase tidak valid; pengiriman FCM dinonaktifkan');
       return null;
     }
   }

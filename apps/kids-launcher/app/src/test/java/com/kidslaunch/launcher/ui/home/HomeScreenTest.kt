@@ -1,6 +1,6 @@
 package com.kidslaunch.launcher.ui.home
 
-import com.kidslaunch.launcher.domain.AppCategory
+import com.kidslaunch.shared.AppCategory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

@@ -5,7 +5,7 @@ import { ExtractJwt, Strategy } from 'passport-jwt';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { DevicePayload, DeviceUser } from '../devices.types';
 
-/** Kontrak dengan Kids Launcher (`KidsRepository`): jangan diubah tanpa memperbarui aplikasinya. */
+/** Kontrak dengan Kana Launcher (`KidsRepository`): jangan diubah tanpa memperbarui aplikasinya. */
 export const DEVICE_REMOVED = 'DEVICE_REMOVED';
 
 @Injectable()
@@ -36,10 +36,11 @@ export class DeviceJwtStrategy extends PassportStrategy(Strategy, 'device-jwt') 
     });
 
     if (!device) {
-      throw new UnauthorizedException('Device tidak dikenal');
+      const removed = await this.prisma.removedDevice.findUnique({ where: { id: payload.sub } });
+      if (!removed) throw new UnauthorizedException('Device tidak dikenal');
     }
-    if (!device.isActive) {
-      // Satu-satunya 401 yang membuat Kids Launcher melepas perlindungan dan menghapus PIN.
+    if (!device?.isActive) {
+      // Satu-satunya 401 yang membuat Kana Launcher melepas perlindungan dan menghapus PIN.
       throw new UnauthorizedException({ message: 'Device sudah dihapus orang tua', code: DEVICE_REMOVED });
     }
 

@@ -1,8 +1,8 @@
 package com.kidslaunch.parent.ui.settings
 
-import com.kidslaunch.shared.brand.BrandOutlinedButton as OutlinedButton
 import com.kidslaunch.parent.ui.common.ParentTopBar
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.*
 import com.kidslaunch.parent.ui.common.*
 import androidx.compose.foundation.layout.size
@@ -19,7 +19,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -27,7 +27,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -45,7 +44,7 @@ import com.kidslaunch.parent.ui.common.ErrorState
 import com.kidslaunch.parent.ui.common.FullScreenLoading
 import com.kidslaunch.parent.ui.theme.ParentColors
 
-private enum class Dialog { None, Name, Password, Logout }
+private enum class Dialog { None, Name, Password, Logout, Delete }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -53,6 +52,7 @@ fun SettingsScreen(
     state: SettingsUiState,
     onRename: (name: String, onDone: () -> Unit) -> Unit,
     onChangePassword: (current: String, new: String, onDone: () -> Unit) -> Unit,
+    onDeleteAccount: (password: String, onDone: () -> Unit) -> Unit,
     onOpenSubscription: () -> Unit,
     onLogout: () -> Unit,
     onRetry: () -> Unit,
@@ -82,27 +82,33 @@ fun SettingsScreen(
                 Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                ParentCard {
-                    Column(Modifier.fillMaxWidth(), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        InitialBadge(profile.name, Modifier.size(76.dp))
-                        Text(profile.name, style = MaterialTheme.typography.titleLarge)
-                        Text(profile.email, color = ParentColors.TextMuted, style = MaterialTheme.typography.bodySmall,
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                        TextButton(onClick = { dialog = Dialog.Name }, enabled = !state.busy) { Text("Ubah profil") }
+                HeroCard {
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        InitialBadge(profile.name, Modifier.size(52.dp), container = ParentColors.Accent, content = ParentColors.Night)
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(profile.name, style = MaterialTheme.typography.titleLarge, color = ParentColors.Cream)
+                            Text(profile.email, color = ParentColors.OnNightMuted, style = MaterialTheme.typography.bodySmall)
+                        }
                     }
+                    ParentButton(onClick = { dialog = Dialog.Name }, enabled = !state.busy, tone = ButtonTone.Light, compact = true) { Text("Ubah profil") }
                 }
-                Text("AKUN & KEAMANAN", style = MaterialTheme.typography.labelSmall, color = ParentColors.TextMuted, modifier = Modifier.padding(top = 12.dp))
-                FeatureRow(Icons.Default.Star, "Paket ${tierLabel(profile.subscriptionTier)}", "Lihat manfaat dan kelola langganan", onOpenSubscription)
-                FeatureRow(Icons.Default.Lock, "Ganti password", "Jaga keamanan akun keluarga", { if (!state.busy) dialog = Dialog.Password })
-                OutlinedButton(onClick = { dialog = Dialog.Logout }, enabled = !state.busy,
-                    colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(contentColor = ParentColors.Red),
-                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) { Text("Keluar dari akun") }
+                SectionLabel("Akun & Keamanan", Modifier.padding(top = 8.dp))
+                FeatureRow(Icons.Default.Star, "Paket ${tierLabel(profile.subscriptionTier)}", "Lihat manfaat dan kelola langganan", onOpenSubscription, container = ParentColors.Butter)
+                FeatureRow(Icons.Default.Lock, "Ganti password", "Jaga keamanan akun keluarga", { if (!state.busy) dialog = Dialog.Password }, container = ParentColors.Sky)
+                ParentButton(onClick = { dialog = Dialog.Logout }, enabled = !state.busy, tone = ButtonTone.Danger,
+                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
+                    Icon(Icons.AutoMirrored.Filled.ExitToApp, null, Modifier.size(20.dp))
+                    Text("Keluar dari akun")
+                }
+                TextButton(onClick = { dialog = Dialog.Delete }, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
+                    Text("Hapus akun dan data", color = ParentColors.Red, style = MaterialTheme.typography.labelLarge)
+                }
                 Text(
-                    "Kids Launcher Orang Tua v${BuildConfig.VERSION_NAME}",
+                    "Kana Parent v${BuildConfig.VERSION_NAME}",
                     style = MaterialTheme.typography.bodySmall,
                     color = ParentColors.TextMuted,
-                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 )
             }
         }
@@ -122,6 +128,12 @@ fun SettingsScreen(
             error = state.error,
             onDismiss = { dialog = Dialog.None },
             onSave = { cur, new -> onChangePassword(cur, new) { dialog = Dialog.None } },
+        )
+        Dialog.Delete -> DeleteAccountDialog(
+            busy = state.busy,
+            error = state.error,
+            onDismiss = { dialog = Dialog.None },
+            onDelete = { onDeleteAccount(it) { dialog = Dialog.None } },
         )
         Dialog.Logout -> AlertDialog(
             onDismissRequest = { dialog = Dialog.None },
@@ -199,6 +211,38 @@ private fun PasswordDialog(busy: Boolean, error: String?, onDismiss: () -> Unit,
                     if (errors.valid) onSave(current, new)
                 },
             ) { Text(if (busy) "Menyimpan…" else "Simpan") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text("Batal") } },
+    )
+}
+
+@Composable
+private fun DeleteAccountDialog(busy: Boolean, error: String?, onDismiss: () -> Unit, onDelete: (String) -> Unit) {
+    var password by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = { Text("Hapus akun permanen?") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Profil, semua HP anak, daftar aplikasi, jadwal, riwayat, dan sisa langganan akan dihapus dan tidak bisa dikembalikan.")
+                Text("Perlindungan di HP anak ikut lepas begitu HP itu terhubung ke internet.")
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = { password = it },
+                    label = { Text("Password") },
+                    singleLine = true,
+                    enabled = !busy,
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    isError = error != null,
+                    supportingText = { error?.let { Text(it) } },
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onDelete(password) }, enabled = !busy && password.isNotEmpty()) {
+                Text(if (busy) "Menghapus…" else "Hapus permanen", color = ParentColors.Red)
+            }
         },
         dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text("Batal") } },
     )

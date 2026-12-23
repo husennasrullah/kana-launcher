@@ -1,0 +1,135 @@
+{
+  "schemaVersion": "uizze.visual-evidence.v1",
+  "scope": "Kids Launcher dark/light and parent lock button on native debug fixture; 390 dp, font 100%.",
+  "platform": "android",
+  "comparison": "target",
+  "target": {
+    "path": "../../references/kids-home-light-concept.png",
+    "sha256": "3c8eed9ec31e34b6f61a553c76d68fae5a0bc3662015bb33537f5de3bb5e17fd",
+    "kind": "image"
+  },
+  "sources": [
+    {
+      "path": "../../../../apps/kids-launcher/app/src/main/java/com/kidslaunch/launcher/ui/KidsNavHost.kt",
+      "sha256": "d0e95306703300dc7b9a3bcd44eccbfddf986472eaea87c1fe8a26deedd8c632"
+    },
+    {
+      "path": "../../../../apps/kids-launcher/app/src/main/java/com/kidslaunch/launcher/ui/HomeActivity.kt",
+      "sha256": "b8efbd228b29cc54a66c8eb17c3be20879aaad529043093a2c3dafdfb3695ef1"
+    },
+    {
+      "path": "../../../../apps/kids-launcher/app/src/main/java/com/kidslaunch/launcher/ui/home/HomeScreen.kt",
+      "sha256": "4f192e54cfd1e8f334f291c3b9d5360ecb8dae6c692a8a9e9f54b63cd2d66811"
+    },
+    {
+      "path": "../../../../apps/kids-launcher/app/src/main/java/com/kidslaunch/launcher/ui/home/ScreenTimeBar.kt",
+      "sha256": "2b9383a1fd2709d6366b526ab401118113a39035cc5456aede38e2e349a4011f"
+    },
+    {
+      "path": "../../../../apps/kids-launcher/app/src/main/java/com/kidslaunch/launcher/ui/theme/KidsTheme.kt",
+      "sha256": "37b36e40da004e64578a0fa305659ec7067abea9ae1cc9b85e12a37e49dec460"
+    },
+    {
+      "path": "../../../../apps/kids-launcher/app/src/main/java/com/kidslaunch/launcher/ui/theme/SavedKidsTheme.kt",
+      "sha256": "f6d7d3a16bdcdc5beef9386c93489cf8473f089bff716cba4551547bc72105c6"
+    },
+    {
+      "path": "../../../../apps/kids-launcher/app/src/main/java/com/kidslaunch/launcher/ui/components/KidsDesignSystem.kt",
+      "sha256": "b721f9b7a9bea7cf091ebee92e6a2243e897104aa5bda1dad4a7262d9f8217b5"
+    },
+    {
+      "path": "../../../../apps/kids-launcher/app/src/main/java/com/kidslaunch/launcher/ui/unlock/ParentUnlockDialog.kt",
+      "sha256": "a60e3a93bd8de98f6d813043b06890e096ade89ba9f5e4bfeff0e46a27a1384b"
+    },
+    {
+      "path": "../../../../apps/kids-launcher/app/src/debug/java/com/kidslaunch/launcher/KidsUiReviewActivity.kt",
+      "sha256": "42f5c705c827c8b26fa74533c8eccea890898beea22277067955fb1f02ee9ef1"
+    },
+    {
+      "path": "../../../../apps/kids-launcher/app/src/main/res/drawable/ic_theme_moon.xml",
+      "sha256": "d2a1662767a366a388f3e2e79b6d328d2f4d5549ba0e7539fa8760831ea8ec2e"
+    },
+    {
+      "path": "../../../../apps/kids-launcher/app/src/main/res/drawable/ic_theme_sun.xml",
+      "sha256": "b8269744c2032801c0774fc4bd10bb91d2f5fe513e41183984f75124437fabfa"
+    },
+    {
+      "path": "../../../../packages/shared/android-shared/src/main/res/drawable-nodpi/category_lainnya.webp",
+      "sha256": "e93a7451cdde410d855025cf41a44240d92fe581c15f923bcc0f5ffddd6cc78b"
+    },
+    {
+      "path": "../../../../packages/shared/android-shared/src/main/res/drawable-nodpi/category_game.webp",
+      "sha256": "85523033a626180dcd72f494ca3241e0a1270ba3fa56ad2400a171fce0653aec"
+    },
+    {
+      "path": "../../../../packages/shared/android-shared/src/main/res/drawable-nodpi/category_musik.webp",
+      "sha256": "587afc290ad31bb2fe019e7a9e4f99105ed39fdd98303947f138e76a9d2f9cf8"
+    },
+    {
+      "path": "../../../../packages/shared/android-shared/src/main/res/drawable-nodpi/category_kreativitas.webp",
+      "sha256": "fbeab7fd4c45747aaee7e44e67ac6f75b79ff8ba089272f3bcdfa18a063a0afa"
+    },
+    {
+      "path": "../../../../packages/shared/android-shared/src/main/res/drawable-nodpi/category_video.webp",
+      "sha256": "b7c28740146804552ae66ffaedf9273e67a1470bd7802ba49a14295ddd58f65d"
+    },
+    {
+      "path": "../../../../packages/shared/android-shared/src/main/res/drawable-nodpi/category_baca.webp",
+      "sha256": "fe34afa2172924fc7b5ceaa76830365c7ecbf092130e740d140a881f5c5d690a"
+    },
+    {
+      "path": "../../../../packages/shared/android-shared/src/main/res/drawable-nodpi/category_belajar.webp",
+      "sha256": "de3d06faab101850e0cd663a21aced453e7231306fa0fb831fbf38678c812851"
+    }
+  ],
+  "requiredChecks": [
+    {
+      "id": "theme-parent-button",
+      "kind": "interaction"
+    }
+  ],
+  "checks": [
+    {
+      "id": "theme-parent-button",
+      "status": "pass",
+      "state": "Kids home in dark and light, and PIN preview",
+      "environment": {
+        "kind": "device",
+        "name": "Vivo V2248, Android 15",
+        "width": 1080,
+        "height": 2388,
+        "fixtureWidthDp": 390
+      },
+      "observed": "Tombol Orang tua tampak di kanan bawah kedua mode. Ketukan membuka dialog PIN pratinjau dan Batal menutupnya. Mode tetap terpilih sesudah membuka ulang pratinjau.",
+      "steps": [
+        "Buka beranda fixture",
+        "Ketuk Orang tua",
+        "Tutup lewat Batal",
+        "Ganti mode",
+        "Buka ulang beranda dan pastikan tema dan tombol masih tampil",
+        "Kembalikan tema semula"
+      ],
+      "artifacts": [
+        {
+          "path": "parent-button-dark.png",
+          "sha256": "ca71e3850d43708823ae2e013634dbdf2d517c59cc0d9c9007b54cb9bf79b412",
+          "kind": "image"
+        },
+        {
+          "path": "parent-button-light.png",
+          "sha256": "a7cc7a81ff1ed693277bcf5624f5c16b5f05697cd50982ba903ae7d2823cc2e7",
+          "kind": "image"
+        },
+        {
+          "path": "parent-button-pin-preview.png",
+          "sha256": "b5cefb54d0eda0d3fcad51c369b9dfe9f79b84cbd751f83ef26005eb0b87cec9",
+          "kind": "image"
+        }
+      ]
+    }
+  ],
+  "unresolved": [],
+  "outsideFixtureScope": [
+    "Verifikasi PIN asli dan perangkat anak dalam mode Home default"
+  ]
+}

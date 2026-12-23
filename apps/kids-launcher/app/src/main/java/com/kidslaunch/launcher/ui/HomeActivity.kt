@@ -14,6 +14,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.toArgb
 import androidx.activity.viewModels
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
@@ -27,7 +29,8 @@ import com.kidslaunch.launcher.service.ParentSession
 import com.kidslaunch.launcher.service.SyncScheduler
 import com.kidslaunch.launcher.service.UsageTrackingService
 import com.kidslaunch.launcher.ui.home.HomeApp
-import com.kidslaunch.launcher.ui.theme.KidsTheme
+import com.kidslaunch.launcher.ui.theme.KidsColors
+import com.kidslaunch.launcher.ui.theme.SavedKidsTheme
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -79,7 +82,7 @@ class HomeActivity : ComponentActivity() {
                 defaultHomeRequest.launch(Intent(Settings.ACTION_HOME_SETTINGS))
             } catch (_: ActivityNotFoundException) {
                 ParentSession.end()
-                Toast.makeText(this, "Buka Setelan → Aplikasi default → Launcher, lalu pilih Kids Launcher Anak.", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "Buka Setelan → Aplikasi default → Launcher, lalu pilih Kana Launcher.", Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -96,9 +99,18 @@ class HomeActivity : ComponentActivity() {
         )
 
         setContent {
-            KidsTheme {
+            SavedKidsTheme { onToggleTheme ->
+                val colors = KidsColors
+                SideEffect {
+                    window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(colors.Background.toArgb()))
+                    WindowInsetsControllerCompat(window, window.decorView).apply {
+                        isAppearanceLightStatusBars = !colors.Dark
+                        isAppearanceLightNavigationBars = !colors.Dark
+                    }
+                }
                 KidsNavHost(
                     onOpenApp = ::openApp,
+                    onToggleTheme = onToggleTheme,
                     onParentUnlocked = ::enterParentMode,
                     onOpenUsageAccessSettings = ::openUsageAccessSettings,
                     onRequestDefaultHome = ::requestDefaultHome,

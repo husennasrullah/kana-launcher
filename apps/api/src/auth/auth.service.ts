@@ -11,11 +11,10 @@ import { PrismaService } from '../common/prisma/prisma.service';
 import { RedisService } from '../common/redis/redis.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
-import { AuthTokens, JwtPayload } from './auth.types';
+import { AuthTokens, JwtPayload, refreshKey } from './auth.types';
 
 const BCRYPT_ROUNDS = 10;
 const REFRESH_TTL_SECONDS = 7 * 24 * 60 * 60; // 7 hari
-const refreshKey = (userId: string) => `refresh:${userId}`;
 
 @Injectable()
 export class AuthService {

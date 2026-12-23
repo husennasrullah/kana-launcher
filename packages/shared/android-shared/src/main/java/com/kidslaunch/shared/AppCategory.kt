@@ -1,8 +1,11 @@
-package com.kidslaunch.launcher.domain
+package com.kidslaunch.shared
 
 import android.content.pm.ApplicationInfo
 
-/** Kategori tampilan di layar utama. Urutan enum = urutan tampil. */
+/**
+ * Kategori tampilan di layar utama anak. Urutan enum = urutan tampil.
+ * Server juga mengenal `AUTO` (belum dipilih orang tua); Gson membacanya sebagai null.
+ */
 enum class AppCategory(val label: String, val emoji: String) {
     BELAJAR("Belajar", "📚"),
     GAME("Game", "🎮"),
@@ -23,7 +26,8 @@ enum class AppCategory(val label: String, val emoji: String) {
 
         /**
          * Tebakan kategori otomatis dari kategori bawaan Android ([androidCategory], -1 bila tidak ada)
-         * dan kata kunci pada package/nama app. Kategori pilihan orang tua belum ada (sub-task terpisah).
+         * dan kata kunci pada package/nama app.
+         * Dipakai hanya bila orang tua tidak memilih kategori.
          */
         fun classify(packageName: String, appName: String, androidCategory: Int): AppCategory {
             val text = "$packageName $appName".lowercase()

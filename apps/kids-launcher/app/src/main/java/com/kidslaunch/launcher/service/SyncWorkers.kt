@@ -22,8 +22,7 @@ import java.util.concurrent.TimeUnit
 /**
  * Sinkronisasi periodik. WorkManager membatasi interval minimum 15 menit, jadi dua worker:
  * - [UsageSyncWorker]: tiap 15 menit (batas minimum WorkManager), usage ke `POST /usage`.
- *   Interval 5 menit di plan tidak bisa dicapai WorkManager; selisihnya ditutup oleh
- *   [UsageTrackingService] yang sync saat jatah habis dan oleh sync saat layar mati/service berhenti.
+ *   [UsageTrackingService] juga mengirim setelah refresh berhasil dan saat jatah habis.
  * - [ConfigSyncWorker]: tiap 15 menit, whitelist + aturan screen time + FCM token.
  */
 @HiltWorker
@@ -36,7 +35,9 @@ class UsageSyncWorker @AssistedInject constructor(
 
     override suspend fun doWork(): Result {
         if (!settings.isPaired.first()) return Result.success()
-        return if (repository.syncUsage().isSuccess) Result.success() else Result.retry()
+        if (repository.syncUsage().isSuccess) return Result.success()
+        // End this period after three attempts. Pending rows remain for the next period.
+        return if (runAttemptCount < 2) Result.retry() else Result.failure()
     }
 }
 

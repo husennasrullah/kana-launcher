@@ -87,7 +87,7 @@ Temuan rilis yang harus ditangani sebelum pengajuan, bukan semuanya diubah dalam
 - Foreground service `specialUse` perlu deklarasi dan bukti fungsi di Console. Notifikasi pemantauan harus jelas; teks notifikasi bukan jaminan proses tidak bisa dimatikan.
 - Audit metadata `isMonitoringTool=child_monitoring` untuk aplikasi pemantau sebelum rilis, disertai pemberitahuan transparan dan kebijakan privasi. Metadata bukan pengganti persetujuan atau izin.
 - Source saat audit masih compile/target SDK 35. Persyaratan Google Play yang diperiksa 2026-11-12 menyebut target 36 untuk aplikasi mobile baru/update. Upgrade toolchain/target dan uji perubahan perilaku sebelum pengajuan; jangan menganggap build SDK35 siap submit.
-- Parent memakai Midtrans untuk subscription digital. Distribusi Google Play memerlukan evaluasi Play Billing atau program alternatif resmi yang memenuhi syarat wilayah/program; WebView pembayaran yang ada belum otomatis memenuhi kebijakan.
+- Parent memakai SumoPod (dulu Midtrans) untuk subscription digital. Distribusi Google Play memerlukan evaluasi Play Billing atau program alternatif resmi yang memenuhi syarat wilayah/program; WebView pembayaran yang ada belum otomatis memenuhi kebijakan.
 - Endpoint localhost/USB reverse, secret dev dan tier uji bukan konfigurasi produksi. Siapkan HTTPS, autentikasi/secret produksi, push nyata dan observabilitas sebelum penjualan umum.
 - Audit token lokal, penghapusan akun+data, Data Safety, target audience/Families, SDK dan kebijakan retensi. Ini temuan kesiapan rilis, bukan penetapan kepatuhan hukum.
 

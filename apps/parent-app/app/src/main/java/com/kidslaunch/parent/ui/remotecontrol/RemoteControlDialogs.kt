@@ -1,7 +1,7 @@
 package com.kidslaunch.parent.ui.remotecontrol
 
-import com.kidslaunch.shared.brand.BrandOutlinedButton as OutlinedButton
-import com.kidslaunch.shared.brand.BrandButton as Button
+import com.kidslaunch.parent.ui.common.ParentOutlinedButton as OutlinedButton
+import com.kidslaunch.parent.ui.common.ParentButton as Button
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer

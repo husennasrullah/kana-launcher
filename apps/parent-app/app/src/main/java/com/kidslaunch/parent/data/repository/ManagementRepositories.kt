@@ -7,12 +7,19 @@ import com.kidslaunch.parent.data.remote.dto.SubscriptionStatusDto
 import com.kidslaunch.parent.data.remote.dto.UpdateAppRequest
 import com.kidslaunch.parent.data.remote.dto.UpsertRuleRequest
 import com.kidslaunch.parent.data.remote.dto.WhitelistedAppDto
+import com.kidslaunch.shared.AppCategory
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
 class WhitelistRepository @Inject constructor(private val api: ApiService) {
     suspend fun getInstalledApps(deviceId: String) = apiCall { api.getInstalledApps(deviceId).requireData() }
+
+    /** Ikon per package. Hanya pemanis tampilan: gagal dimuat berarti kosong, layar memakai huruf awal. */
+    suspend fun getIcons(deviceId: String): Map<String, String> = getInstalledApps(deviceId).getOrNull()?.apps.orEmpty()
+        .mapNotNull { app -> app.icon?.let { app.packageName to it } }.toMap()
 
     suspend fun getApps(deviceId: String): Result<List<WhitelistedAppDto>> =
         apiCall { api.getApps(deviceId).requireData() }
@@ -21,7 +28,17 @@ class WhitelistRepository @Inject constructor(private val api: ApiService) {
         apiCall { api.addApp(deviceId, AddAppRequest(packageName.trim(), appName.trim())).requireData() }
 
     suspend fun setEnabled(deviceId: String, appId: String, enabled: Boolean): Result<WhitelistedAppDto> =
-        apiCall { api.updateApp(deviceId, appId, UpdateAppRequest(enabled)).requireData() }
+        apiCall { api.updateApp(deviceId, appId, UpdateAppRequest(isEnabled = enabled)).requireData() }
+
+    /** [category] null = otomatis. */
+    suspend fun setCategory(deviceId: String, appId: String, category: AppCategory?): Result<WhitelistedAppDto> =
+        apiCall { api.updateApp(deviceId, appId, UpdateAppRequest(category = category?.name ?: "AUTO")).requireData() }
+
+    suspend fun setLimit(deviceId: String, appId: String, minutes: Int?) = apiCall {
+        // Gson mengabaikan null pada PATCH biasa. Di sini null harus dikirim untuk menghapus batas.
+        val body = """{"dailyLimitMinutes":$minutes}""".toRequestBody("application/json".toMediaType())
+        api.updateAppLimit(deviceId, appId, body).requireData()
+    }
 
     suspend fun delete(deviceId: String, appId: String): Result<Unit> = apiCall {
         api.deleteApp(deviceId, appId)
@@ -67,6 +84,8 @@ class ProfileRepository @Inject constructor(
     private val api: ApiService,
     private val store: com.kidslaunch.parent.data.local.AuthDataStore,
 ) {
+    suspend fun notifications() = apiCall { api.notifications().requireData() }
+
     suspend fun getMe() = apiCall { api.getMe().requireData() }
 
     suspend fun rename(name: String) = apiCall {
@@ -79,11 +98,17 @@ class ProfileRepository @Inject constructor(
         api.updateMe(com.kidslaunch.parent.data.remote.dto.UpdateProfileRequest(currentPassword = current, newPassword = new)).requireData()
         Unit
     }
+
+    /** Sesi lokal baru dihapus setelah server memastikan akunnya terhapus. */
+    suspend fun deleteAccount(password: String) = apiCall {
+        api.deleteAccount(com.kidslaunch.parent.data.remote.dto.DeleteAccountRequest(password))
+        store.clear()
+    }
 }
 
 @Singleton
 class PaymentRepository @Inject constructor(private val api: ApiService) {
-    suspend fun create(plan: String) = apiCall {
-        api.createSubscription(com.kidslaunch.parent.data.remote.dto.CreateSubscriptionRequest(plan)).requireData()
+    suspend fun create(plan: String, expectedPrice: Long) = apiCall {
+        api.createSubscription(com.kidslaunch.parent.data.remote.dto.CreateSubscriptionRequest(plan, expectedPrice)).requireData()
     }
 }

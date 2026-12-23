@@ -5,7 +5,7 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { DeviceAuthGuard } from '../common/guards/device-auth.guard';
 import { JwtAuthGuard } from '../common/guards/jwt.guard';
 import { DeviceUser } from '../devices/devices.types';
-import { SyncInstalledAppsDto } from './installed-apps.dto';
+import { SyncAppIconsDto, SyncInstalledAppsDto } from './installed-apps.dto';
 import { InstalledAppsService } from './installed-apps.service';
 
 @ApiTags('Installed Apps')
@@ -18,6 +18,12 @@ export class DeviceInstalledAppsController {
   @ApiOperation({ summary: 'Device: replace launchable app inventory' })
   sync(@CurrentUser() device: DeviceUser, @Body() dto: SyncInstalledAppsDto) {
     return this.installed.sync(device.deviceId, dto);
+  }
+
+  @Put('icons')
+  @ApiOperation({ summary: 'Device: upload icons listed in missingIcons' })
+  syncIcons(@CurrentUser() device: DeviceUser, @Body() dto: SyncAppIconsDto) {
+    return this.installed.syncIcons(device.deviceId, dto);
   }
 }
 

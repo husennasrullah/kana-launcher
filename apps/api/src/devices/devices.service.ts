@@ -150,7 +150,7 @@ export class DevicesService {
     });
   }
 
-  /** Dipanggil Kids Launcher saat FCM token berubah. */
+  /** Dipanggil Kana Launcher saat FCM token berubah. */
   async updateFcmToken(deviceId: string, fcmToken: string): Promise<void> {
     await this.prisma.childDevice.update({
       where: { id: deviceId },

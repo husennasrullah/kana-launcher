@@ -18,6 +18,6 @@ rootProject.name = "parent-app"
 
 include(":app")
 
-// Konstanta bersama (CommandType, SubscriptionTier, ...) dipakai juga oleh Kids Launcher
+// Konstanta bersama (CommandType, SubscriptionTier, ...) dipakai juga oleh Kana Launcher
 include(":android-shared")
 project(":android-shared").projectDir = file("../../packages/shared/android-shared")

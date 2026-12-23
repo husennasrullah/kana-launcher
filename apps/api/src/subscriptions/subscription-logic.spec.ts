@@ -4,30 +4,21 @@ import {
   isPaidTier,
   PERIOD_DAYS,
   resolveNotificationAction,
-  SUBSCRIPTION_PLANS,
 } from './subscription-logic';
-import { computeMidtransSignature, isValidMidtransSignature } from './midtrans-signature';
+import { isValidSumopodSignature } from './sumopod-signature';
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = new Date('2026-11-03T05:00:00Z');
 
 describe('resolveNotificationAction', () => {
   it.each([
-    ['settlement', undefined, 'ACTIVATE'],
-    ['capture', 'accept', 'ACTIVATE'],
-    ['capture', 'challenge', 'IGNORE'],
-    ['capture', undefined, 'IGNORE'],
-    ['capture', 'deny', 'CANCEL'],
-    ['deny', undefined, 'CANCEL'],
-    ['cancel', undefined, 'CANCEL'],
-    ['failure', undefined, 'CANCEL'],
-    ['expire', undefined, 'EXPIRE'],
-    ['pending', undefined, 'IGNORE'],
-    ['refund', undefined, 'IGNORE'],
-    ['chargeback', undefined, 'IGNORE'],
-    ['sesuatu_baru', undefined, 'IGNORE'],
-  ])('%s / fraud=%s -> %s', (status, fraud, expected) => {
-    expect(resolveNotificationAction(status, fraud)).toBe(expected);
+    ['payment.completed', 'ACTIVATE'],
+    ['payment.failed', 'CANCEL'],
+    ['payment.expired', 'EXPIRE'],
+    ['payment.test', 'IGNORE'],
+    ['payment.sesuatu_baru', 'IGNORE'],
+  ])('%s -> %s', (event, expected) => {
+    expect(resolveNotificationAction(event)).toBe(expected);
   });
 });
 
@@ -78,7 +69,7 @@ describe('effectiveTier', () => {
   });
 });
 
-describe('isPaidTier / harga', () => {
+describe('isPaidTier', () => {
   it('hanya PREMIUM dan FAMILY', () => {
     expect(isPaidTier('PREMIUM')).toBe(true);
     expect(isPaidTier('FAMILY')).toBe(true);
@@ -86,44 +77,34 @@ describe('isPaidTier / harga', () => {
     expect(isPaidTier('toString')).toBe(false);
     expect(isPaidTier(undefined)).toBe(false);
   });
-  it('harga sesuai paket', () => {
-    expect(SUBSCRIPTION_PLANS.PREMIUM.price).toBe(29000);
-    expect(SUBSCRIPTION_PLANS.FAMILY.price).toBe(49000);
-  });
+
 });
 
-describe('Midtrans signature', () => {
-  const key = 'SB-Mid-server-test';
+describe('SumoPod signature', () => {
+  // Contoh publik dari dokumentasi Svix, bukan hasil hitungan kode ini
+  const secret = 'whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw';
+  const valid = 'v1,g0hM9SsE+OTPJTGt/tmIKtSyZlE3uFJELVlNIOLJ1OE=';
+  const headers = { id: 'msg_p5jXN8AQM9LWM0D4loKWxJek', timestamp: '1614265330', signature: valid };
+  const body = Buffer.from('{"test": 2432232314}');
 
-  it('SHA512 hex 128 karakter, deterministik', () => {
-    const sig = computeMidtransSignature('ORDER-1', '200', '29000.00', key);
-    expect(sig).toMatch(/^[0-9a-f]{128}$/);
-    expect(computeMidtransSignature('ORDER-1', '200', '29000.00', key)).toBe(sig);
+  it('menerima contoh referensi', () => {
+    expect(isValidSumopodSignature(secret, headers, body)).toBe(true);
   });
 
-  it('cocok dengan nilai referensi dari sha512sum("ORDER-120029000.00SB-Mid-server-test")', () => {
-    expect(computeMidtransSignature('ORDER-1', '200', '29000.00', key)).toBe(
-      '3ea510c91829b4d284428c77e604374e8abca3c62cad4f079943d734845f51e02b5ff4b920e744e827210a20deb549bceb43a8200f6700bd5e01dbbc433e7a58',
-    );
-  });
-
-  it('menerima signature yang benar', () => {
-    const sig = computeMidtransSignature('ORDER-1', '200', '29000.00', key);
-    expect(isValidMidtransSignature(sig, 'ORDER-1', '200', '29000.00', key)).toBe(true);
+  it('menerima bila salah satu dari beberapa signature cocok (rotasi secret)', () => {
+    const signature = `v1,c2FsYWg= ${valid}`;
+    expect(isValidSumopodSignature(secret, { ...headers, signature }, body)).toBe(true);
   });
 
   it.each([
-    ['order_id diubah', 'ORDER-2', '200', '29000.00', key],
-    ['status_code diubah', 'ORDER-1', '201', '29000.00', key],
-    ['gross_amount diubah', 'ORDER-1', '200', '1.00', key],
-    ['server key salah', 'ORDER-1', '200', '29000.00', 'kunci-lain'],
-  ])('menolak bila %s', (_n, orderId, status, amount, k) => {
-    const sig = computeMidtransSignature('ORDER-1', '200', '29000.00', key);
-    expect(isValidMidtransSignature(sig, orderId, status, amount, k)).toBe(false);
-  });
-
-  it('menolak signature kosong / panjang berbeda tanpa melempar', () => {
-    expect(isValidMidtransSignature('', 'ORDER-1', '200', '29000.00', key)).toBe(false);
-    expect(isValidMidtransSignature('abc', 'ORDER-1', '200', '29000.00', key)).toBe(false);
+    ['id diubah', { ...headers, id: 'msg_lain' }, body, secret],
+    ['timestamp diubah', { ...headers, timestamp: '1614265331' }, body, secret],
+    ['body diubah', headers, Buffer.from('{"test":2432232314}'), secret],
+    ['secret salah', headers, body, 'whsec_AAAA'],
+    ['versi lain', { ...headers, signature: valid.replace('v1', 'v2') }, body, secret],
+    ['signature kosong', { ...headers, signature: '' }, body, secret],
+    ['tanpa header', {}, body, secret],
+  ])('menolak bila %s', (_n, h, b, key) => {
+    expect(isValidSumopodSignature(key, h, b)).toBe(false);
   });
 });

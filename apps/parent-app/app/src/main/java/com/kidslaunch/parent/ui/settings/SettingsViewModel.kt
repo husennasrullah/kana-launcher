@@ -43,16 +43,26 @@ class SettingsViewModel @Inject constructor(
     private val _state = MutableStateFlow(SettingsUiState())
     val state: StateFlow<SettingsUiState> = _state.asStateFlow()
 
-    init {
-        load()
+    fun load() {
+        viewModelScope.launch { refresh() }
     }
 
-    fun load() {
-        _state.update { it.copy(loading = true, error = null) }
-        viewModelScope.launch {
-            profiles.getMe().fold(
-                onSuccess = { p -> _state.update { it.copy(loading = false, profile = p) } },
-                onFailure = { e -> _state.update { it.copy(loading = false, error = e.message) } },
+    /** Layar Akun dapat dipakai ulang saat kembali dari langganan atau tab lain. */
+    suspend fun refresh() {
+        val before = _state.value
+        if (before.busy) return
+        if (before.profile == null) _state.update { it.copy(loading = true, error = null) }
+        val result = profiles.getMe()
+        _state.update { current ->
+            // Jangan timpa profil yang baru diubah saat permintaan berjalan.
+            if (current.busy || current.profile !== before.profile) current
+            else result.fold(
+                onSuccess = { current.copy(loading = false, profile = it,
+                    error = if (current.profile == null) null else current.error) },
+                onFailure = {
+                    if (current.profile == null) current.copy(loading = false, error = it.message)
+                    else current
+                },
             )
         }
     }
@@ -64,6 +74,11 @@ class SettingsViewModel @Inject constructor(
 
     fun changePassword(current: String, new: String, onDone: () -> Unit) = run(onDone, "Password diganti") {
         profiles.changePassword(current, new)
+    }
+
+    /** Sukses → sesi ikut terhapus → NavGraph kembali ke Login. */
+    fun deleteAccount(password: String, onDone: () -> Unit) = run(onDone, "Akun dihapus") {
+        profiles.deleteAccount(password)
     }
 
     /** Sesi dihapus → `MainViewModel.authState` berubah → NavGraph kembali ke Login. */

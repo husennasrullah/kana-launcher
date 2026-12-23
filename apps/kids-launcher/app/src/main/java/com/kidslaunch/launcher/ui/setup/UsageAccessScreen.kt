@@ -40,7 +40,7 @@ fun UsageAccessScreen(onOpenSettings: () -> Unit) {
         verticalArrangement = Arrangement.Center,
     ) {
     KidsCard {
-        BrandLockup("Anak", dark = true)
+        BrandLockup("Kana Launcher", dark = KidsColors.Dark)
         PlayIllustration("LOCK")
         Text(
             "Satu langkah lagi untuk Ayah/Bunda",
@@ -48,14 +48,14 @@ fun UsageAccessScreen(onOpenSettings: () -> Unit) {
             textAlign = TextAlign.Center,
         )
         Text(
-            "Aktifkan \"Akses data penggunaan\" untuk Kids Launcher Anak agar waktu layar bisa dihitung dan " +
-                "aplikasi di luar daftar tidak bisa dibuka.",
+            "Aktifkan \"Akses data penggunaan\" untuk Kana Launcher supaya waktu bermain bisa dihitung dan " +
+                "aplikasi lain tidak bisa dibuka anak.",
             style = MaterialTheme.typography.bodyLarge,
             color = KidsColors.TextMuted,
             textAlign = TextAlign.Center,
         )
         Text(
-            "Pengaturan → Akses khusus aplikasi → Akses data penggunaan → Kids Launcher Anak → Izinkan",
+            "Pengaturan → Akses khusus aplikasi → Akses data penggunaan → Kana Launcher → Izinkan",
             style = MaterialTheme.typography.bodyMedium,
             color = KidsColors.TextMuted,
             textAlign = TextAlign.Center,

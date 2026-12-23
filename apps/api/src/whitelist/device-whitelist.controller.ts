@@ -6,7 +6,7 @@ import { DeviceUser } from '../devices/devices.types';
 import { WhitelistService } from './whitelist.service';
 
 /**
- * Endpoint baca untuk Kids Launcher (device token).
+ * Endpoint baca untuk Kana Launcher (device token).
  * Sengaja di path `/device/...` agar tidak bentrok dengan `/devices/:deviceId/...`.
  */
 @ApiTags('Whitelist')
@@ -17,7 +17,7 @@ export class DeviceWhitelistController {
   constructor(private readonly whitelist: WhitelistService) {}
 
   @Get()
-  @ApiOperation({ summary: 'Kids Launcher: ambil whitelist device ini' })
+  @ApiOperation({ summary: 'Kana Launcher: ambil whitelist device ini' })
   getApps(@CurrentUser() device: DeviceUser) {
     return this.whitelist.listApps(device.deviceId);
   }

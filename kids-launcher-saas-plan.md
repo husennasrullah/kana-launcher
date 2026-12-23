@@ -3,7 +3,7 @@
 ## Top-Level Overview
 
 **Tujuan:**
-Membangun platform SaaS berbasis Android Launcher khusus untuk anak di bawah 10 tahun, dengan sistem kontrol orang tua jarak jauh, subscription freemium berbasis Midtrans, dan backend self-hosted di VPS.
+Membangun platform SaaS berbasis Android Launcher khusus untuk anak di bawah 10 tahun, dengan sistem kontrol orang tua jarak jauh, subscription freemium berbasis SumoPod (QRIS; semula Midtrans, diganti di Sub-Task 32), dan backend self-hosted di VPS.
 
 **Scope:**
 Tiga komponen utama dalam satu monorepo:
@@ -24,7 +24,7 @@ Tiga komponen utama dalam satu monorepo:
 - Android: Kotlin + Jetpack Compose + MVVM + Hilt + Room + DataStore
 - Backend: NestJS (TypeScript) + Prisma ORM + PostgreSQL + Redis
 - Realtime push command: Firebase FCM
-- Payment: Midtrans Snap
+- Payment: SumoPod Managed Payment (QRIS)
 - Deployment: VPS (Docker Compose + Nginx + Let's Encrypt)
 - CI/CD: GitHub Actions → SSH deploy ke VPS
 
@@ -890,7 +890,7 @@ Pemilik meminta tampilan baru dengan app dikelompokkan per kategori (referensi: 
 
 ## Sub-Task 21 — Kategori App Pilihan Orang Tua
 
-**Status:** [ ] belum dikerjakan
+**Status:** [x] dikerjakan di Sub-Task 32
 
 ### Intent
 Orang tua memilih kategori tiap app dari Parent App, menimpa tebakan otomatis Sub-Task 20.
@@ -1134,6 +1134,25 @@ Belum ada perubahan Device Owner/reset/perizinan paksa, backend atau Parent App.
 
 ---
 
+## Sub-Task 32 — SumoPod QRIS, Hapus Akun, Minta Izin, Kategori (2026-12-21)
+
+**Status:** [~] kode selesai; 73 Jest + 34 cek API ke DB dev + 82/46 tes Android, build debug/release, lint 0 error; migrasi Room v2 terkonfirmasi di Vivo (3 app, riwayat tetap ada)
+
+- [x] **Midtrans diganti SumoPod** (`SumopodService`, docs resmi: https://docs.sumopod.com/api/managed-payment). Kolom `midtransOrderId` menjadi `orderId`, `snapToken` dihapus, `paymentId` ditambah. Nama dan email orang tua tidak dikirim ke SumoPod.
+- [x] **Webhook** diverifikasi dengan signature Svix atas body mentah (`rawBody: true`). Pembayaran yang masuk setelah event expired tetap mengaktifkan paket; satu order hanya bisa aktif sekali.
+- [x] **QRIS Instant:** kodenya tidak ada di docs publik (hanya `QRIS`). Metode diatur lewat `SUMOPOD_PAYMENT_METHOD`; salin kodenya dari tab Quick Start.
+- [x] **Halaman bayar di Parent App:** tertutup sendiri setelah pembayaran; tombol unduh QR menyimpan ke Galeri (Android 10+), karena bayar dari HP yang sama butuh gambar QR.
+- [x] **Hapus akun:** `POST /users/me/delete` (password), menu di Akun saya, dan halaman web `/hapus-akun`. ID device dicatat di `removed_devices` supaya HP anak dilepas; device yang hilang dari DB tanpa catatan itu tetap terkunci.
+- [x] **Minta Izin:** `POST /device/request-time`, notifikasi "minta izin menambah waktu layar".
+- [x] **Kategori pilihan orang tua:** `WhitelistedApp.category` (`AUTO` = tebakan), pemilih di Aplikasi yang diizinkan, migrasi Room 1→2 di Kids Launcher. `AppCategory` pindah ke `:android-shared`.
+- [x] Bayar di sandbox (simulasi) dengan API key asli: webhook SumoPod lewat ngrok mengaktifkan PREMIUM 30 hari; webhook yang sama dikirim ulang tidak menambah masa aktif. API SumoPod menolak skema app untuk return URL, jadi dipakai `https://kidslaunch-parent.invalid/payment/...` yang ditangkap WebView.
+- [x] Bayar dari Parent App di Vivo (Android 15): QRIS tampil, unduh QR tersimpan ke Galeri, simulasi bayar → halaman menutup sendiri ±5 detik dan paket PREMIUM tampil aktif. Perpanjang dan upgrade ke FAMILY lolos lewat API.
+- [x] Halaman bayar menjadi popup di menu paket (`PaymentDialog.kt`, menggantikan Activity) dengan tombol Simpan QR ke Galeri; dialog konfirmasi terpisah dihapus, jumlah dari server tampil di judul popup. Diuji di Vivo.
+- [ ] Mode Live dan metode QRIS Instant. Bila "Charge fee to customer" dinyalakan di SumoPod, pastikan dulu `amount` di webhook tetap harga paket; jumlah yang berbeda ditolak.
+- [ ] Notifikasi FCM sungguhan untuk Minta Izin.
+
+---
+
 ## Ringkasan Alur Sistem
 
 ### Pairing Flow (Pertama Kali Setup)
@@ -1189,3 +1208,139 @@ Temuan uji perangkat nyata (setelah Sub-Task 1–16):
 ```
 
 > Sub-Task 8–10 (Kids Launcher) dan Sub-Task 11–16 (Parent App) dapat dikerjakan paralel setelah Sub-Task 3 (Auth API) selesai karena API contract sudah jelas.
+
+
+## Sub-Task 33 — Perbaikan Tampilan dan Ikon Aplikasi Asli (2026-12-21)
+
+**Status:** [~] kode selesai; 76 Jest + 82/46 tes Android, build debug/release, lint 0 error
+
+- [x] **Parent App:** ikon "Buka kunci" memakai gembok terbuka; kartu Jadwal, Paket, dan Anak punya garis tepi; kategori menjadi tombol; hapus aplikasi punya tombol sendiri (geser tetap bisa).
+- [x] **Laporan:** hari ini memakai batang per aplikasi (nama utuh + ikon), grafik kolom hanya untuk 7/30 hari; ajakan upgrade hanya untuk paket Gratis.
+- [x] **Bahasa:** "whitelist", "device", "server", "sinkron", dan "pairing" diganti kata sehari-hari di layar orang tua.
+- [x] **Ikon asli:** Kids Launcher mengunggah ikon yang diminta `missingIcons` sekali saja; tabel `app_icons` (migrasi `20261221120000_app_icons`), ikut terhapus bersama perangkat atau saat aplikasinya dicopot. Parent App jatuh ke huruf awal bila ikon belum ada.
+- [x] **Kids Launcher:** latar biru lebih cerah, gambar vektor digambar ulang mengikuti gaya astronot, teks layar kunci diringkas. Kartu kategori tetap memakai bentuk lama dengan warna gelap senada latar (versi pastel ditolak pemilik). Header beranda diam dan hanya kartu yang digulir (di layar pendek/huruf besar header ikut tergulir); ukuran astronot, sapaan, dan kartu diperkecil atas permintaan pemilik.
+
+**Catatan:** migrasi dan API harus dipasang sebelum APK baru. Ikon tidak diperbarui bila aplikasi mengganti ikonnya, kecuali aplikasinya dicopot lalu dipasang lagi.
+
+**Belum diuji:** ikon asli di Parent App dengan akun yang terhubung ke HP anak; beranda Kids Launcher sebagai Home dengan aplikasi asli; HP selain Vivo.
+
+## Sub-Task 34 — Polish Dua Beranda dan Ikon Kategori (2026-12-22)
+
+**Status** · Build debug dan 82/46 unit test lulus. Kedua APK dipasang melalui USB dan diuji dengan data contoh di Vivo. Pairing dua HP dan uji TalkBack serta tablet masih terbuka.
+
+- [x] Kids Launcher memakai latar slate navy, strip sisa waktu, kartu kategori gelap yang sejajar, dan posisi gulir yang bisa dipulihkan saat kembali dari kategori.
+- [x] Parent App memakai satu kartu waktu layar per anak serta pintasan pengaturan jadwal dan izin aplikasi untuk HP anak yang dipilih. Dock menyesuaikan ruang pada font besar.
+- [x] Tujuh ilustrasi ImageGen transparan dipakai bersama pada kartu Kids dan pemilih kategori Parent.
+- [x] Kode penghubung tampil lebih awal dengan instruksi kode → PIN → izin penggunaan → aplikasi Home. Status permintaan waktu dan perintah jarak jauh diberi teks sesuai tahapnya.
+
+Acuan, prompt generasi aset, dan verifikasi perangkat ada di [review UI kedua app](docs/design/ui-review-kids-parent.md).
+
+## Sub-Task 35 — Mode Terang dan Gelap Kids Launcher (2026-12-22)
+
+- [x] Tambahkan pilihan mode di beranda, dengan mode gelap sebagai bawaan dan preferensi lokal yang bertahan saat launcher dibuka ulang.
+- [x] Terapkan palet terang krem/navy ke beranda, kategori, setup, dialog, dan layar istirahat, dengan aset kategori yang sama.
+- [x] APK debug dibangun dengan satu worker, 82 unit test lulus, dan APK terpasang di Vivo melalui USB.
+- [x] Uji perpindahan tema, pemulihan tema saat beranda dibuka ulang, serta tombol Orang tua dan dialog PIN pratinjau di Vivo.
+
+[Acuan mode terang](docs/design/ui-review-kids-parent.md#mode-terang-dan-gelap-kids-launcher).
+
+## Sub-Task 36 — Landing Page Kids Launcher (2026-12-22)
+
+- [x] Buat [halaman statis](apps/landing/index.html) berbahasa Indonesia dengan masalah yang dipecahkan, studi kasus ilustratif pengaturan jam main, cara memasangkan kedua HP, dan pertanyaan umum.
+- [x] Gunakan ilustrasi ImageGen dan identitas produk bersama. Ambil pratinjau dari tampilan Compose asli di HP dengan APK pratinjau terpisah yang memakai data fiktif. Tampilkan beranda anak dalam mode gelap dan terang, serta satu dasbor orang tua dalam ukuran normal.
+- [x] Tampilkan tombol Google Play tanpa tautan sampai URL resmi tersedia.
+- [x] Periksa tampilan di Chrome lebar 320, 390, 768, 1024, dan 1440 piksel. Uji navigasi, pilihan tema dengan keyboard, dan buka-tutup FAQ.
+
+[Cara pratinjau dan sumber aset](apps/landing/README.md).
+
+## Sub-Task 37 — Landing Page: Harga, Kontak, Izin, SEO (2026-12-22)
+
+- [x] Tambahkan bagian Harga (Gratis Rp0, Premium Rp29.000/30 hari, Family Rp49.000/30 hari) yang mengikuti `subscription-limits.ts` dan `subscription-logic.ts`. Sebutkan pembayaran QRIS tanpa perpanjangan otomatis.
+- [x] Tambahkan kontak di FAQ dan footer, FAQ izin (Akses data penggunaan wajib, Aksesibilitas opsional), FAQ cara bayar, dan Android minimum 8.0 (`minSdk 26`).
+- [x] Rapikan bahasa (istilah "jatah harian" diseragamkan; FAQ "Kapan aturan berlaku" kini menjawab "kurang dari satu menit").
+- [x] Ganti font menjadi subset WOFF2 Latin dengan ketebalan 400–900 (277 KB → 44 KB). Tambahkan canonical, Open Graph, Twitter card, JSON-LD, `og-image.jpg`, `robots.txt`, dan `sitemap.xml`.
+- [ ] Domain `kidslaunch.id` dan email `admin@kidslaunch.id` masih asumsi (lihat [README landing](apps/landing/README.md)). Tombol Google Play masih menunggu URL.
+
+## Sub-Task 38 — Parent App: Permukaan Timbul dan Tipografi Tebal (2026-12-22)
+
+- [x] Tema baru mengikuti landing: latar krem, blok navy sebagai pusat perhatian tiap layar, kartu berwarna tanpa garis tepi, dan judul Nunito Black (ketebalan Black ditambahkan ke `BrandFont` bersama).
+- [x] Komponen `RaisedSurface`, `ParentButton` (Primary/Dark/Soft/Light/Danger), `HeroCard`, `Pill`, dan `FeatureRow` berwarna dipasang di semua layar Parent. `BrandButton` tidak lagi dipakai di Parent; Kids tidak berubah.
+- [x] Build debug dan 46 unit test lulus, Kids tetap ter-compile. 12 layar fixture serta 320 dp/font 130% ditinjau di Vivo. [Catatan dan screenshot](docs/design/parent-app-polish.md).
+- [ ] Dialog masih memakai gaya Material yang diwarnai tema. Uji dengan akun dan API nyata baru sebatas login dan Beranda.
+
+## Sub-Task 39 — Ganti Nama Menjadi Kana Launcher (2026-12-22)
+
+- [x] Pemilik memilih merek **Kana** (dari "kanak-kanak"). App HP anak bernama **Kana Launcher** karena memang launcher; app HP orang tua bernama **Kana Parent** karena app kontrol biasa. Judul Play Store direncanakan "Kana Launcher: Beranda Anak" dan "Kana Parent: Parental Control". `BrandLockup` kini menampilkan nama app (dengan keterangan opsional), dan paket bayar bernama "Kana Premium"/"Kana Family".
+- [x] Semua teks yang terlihat pengguna di Kids, Parent, API (nama paket pembayaran, halaman hapus akun, judul Swagger), dan landing diganti. `og-image.jpg` dan tiga screenshot landing diambil ulang dari harness debug di Vivo.
+- [x] Build debug kedua app terpasang di Vivo, label APK terverifikasi, 76 Jest lulus, API dev direstart.
+- [ ] Belum diubah, menunggu keputusan pemilik: package id Android (`com.kidslaunch.*`, mengubahnya sama dengan app baru di Play Store), nama kelas internal, domain `kidslaunch.id`. Domain kosong per 2026-12-22: `kanakids.id`, `kanaanak.id`, `kanalauncher.id`, `kanalauncher.com`, `kanakids.app` (cek ulang saat membeli). Merek di PDKI belum dicek.
+
+## Sub-Task 40 — Kana Parent: Revisi Mengikuti Referensi UI Baru (2026-12-22)
+
+- [x] Sesuaikan delapan layar acuan dengan palet navy dan oranye, permukaan terang, kartu berbayang lembut, serta navigasi bawah terang.
+- [x] Gunakan ilustrasi ImageGen berlatar transparan untuk login. Tampilkan sapaan berdasarkan nama akun dan gunakan data penggunaan asli untuk ringkasan serta laporan.
+- [x] Tinjau [delapan layar di Vivo V2248](docs/design/screenshots/kana-parent-vivo.jpg) melalui pratinjau data contoh. SHA256 APK terpasang cocok dengan build debug. API lokal sedang mati saat pemeriksaan.
+
+[Referensi dan catatan implementasi](docs/design/parent-app-polish.md#revisi-mengikuti-referensi-2026-12-22).
+
+## Sub-Task 41 — Kana Parent lebih ringkas (2026-12-22)
+
+- [x] Perkecil teks utama, ikon dan jarak kartu. Kembalikan menu navy mengambang dengan tombol tambah oranye.
+- [x] Build debug dan 46 unit test lulus. SHA256 APK terpasang cocok. [Empat tab pratinjau di Vivo](docs/design/screenshots/kana-compact-vivo.jpg) memakai data contoh.
+
+## Sub-Task 42 — Waktu layar, ikon dan pusat notifikasi
+
+- [x] Menu tiga titik di aplikasi yang diizinkan menyediakan batas harian 1–1440 menit dan hapus batas. PATCH mengirim null eksplisit untuk menghapus.
+- [x] Ringkasan penggunaan menyertakan ikon aplikasi terpakai dan jumlah tambahan waktu dengan status EXECUTED berdasarkan waktu konfirmasi server pada hari WIB berjalan. Jika jadwal gagal dimuat, batas ditampilkan sebagai belum tersedia.
+- [x] Lonceng membuka 50 notifikasi terbaru dari perangkat aktif milik akun. Permintaan tambahan waktu membuka kontrol jarak jauh. Jalankan migrasi 20261222170000_parent_notifications sebelum memperbarui API.
+- [x] Uji API lokal memakai dua akun sementara dan satu klien anak simulasi. Verifikasi tambah/hapus batas, ikon, pembatasan notifikasi berulang, pemisahan akun, konfirmasi berulang dan pergantian hari. Akun uji sudah dihapus.
+- [x] Uji pratinjau di Vivo untuk simpan/hapus batas 25 menit dan navigasi ke kontrol jarak jauh. APK Parent terpasang sesuai checksum.
+- [x] Periksa keberhasilan pengambilan token Firebase sebelum membaca hasil di kedua app. Lulus 80 tes API, 46 Parent dan 82 Launcher. Lint Parent 0 error dan 8 peringatan.
+- [ ] Uji dua HP fisik, notifikasi Firebase dengan konfigurasi proyek asli, dan transaksi QRIS live. Pengujian pilihan gateway memakai simulasi HTTP.
+- [x] 23 Desember 2026 WIB, Parent emulator API 37 dan Vivo V2248 mode dasar, akun FREE yang sudah terhubung. Batas Kalkulator 1 menit tersimpan di Room, aplikasi kembali ke Launcher setelah 66 detik tercatat dan muncul “Besok lagi ya”. Hapus batas dari Parent menghasilkan null di Room dan Kalkulator dapat dibuka lagi. Pusat notifikasi memuat riwayat akun.
+- [x] Pulihkan pengiriman laporan setelah API tersedia lagi (Sub-Task 43). Kondisi sebelum perbaikan berikut. Vivo mencatat 1.203 detik hari ini belum terkirim, Parent menampilkan 0 menit. UsageSyncWorker mencatat 13 percobaan. Pemicu manual JobScheduler dijadwalkan ulang dengan jeda 4 jam 19 menit. Penyebab awal kegagalan belum terkonfirmasi. Hasil uji ulang ada di bawah.
+
+## Sub-Task 43 — Pemulihan laporan pemakaian (2026-12-23)
+
+- [x] Saat layanan Launcher aktif, kirim antrean Room setelah pengambilan aturan berhasil (polling sekitar 30 detik). Pengiriman berjalan terpisah dari pemeriksaan aplikasi dan perintah. Batasi percobaan worker pemakaian menjadi tiga per periode. Pekerjaan berkala lama yang tertunda tidak perlu dihapus.
+- [x] Gunakan satu mutex untuk pemilihan, pengiriman dan konfirmasi batch. Tandai hanya batch dengan respons sukses dan jumlah diterima sesuai. Tes konkurensi, kegagalan di batch kedua dan konfirmasi parsial lulus.
+- [x] Uji Vivo V2248 dengan reverse 3999 dilepas saat pembaruan APK, lalu dipulihkan. Antrean 1.084 event tetap utuh selama offline. Tanpa membuka ulang app, ketiga POST /usage mendapat HTTP 200 sekitar 25 detik setelah tersambung. Server dev bertambah dari 1.000 menjadi 2.084 event unik (+20.200 detik), tetap sama setelah polling berikutnya. Antrean lokal kosong. Hari ini 64 event, 1.203 detik di Room dan PostgreSQL, 20 menit di Laporan Parent.
+- [x] Pertahankan polling Beranda Parent 30 detik saat aktif. Samakan tampilan sisa waktu Beranda dan detail dengan Launcher (batas dikurangi menit penuh yang terpakai), tanpa mengubah durasi asli.
+- [x] Kedua build debug dan 85 tes Launcher + 47 tes Parent lulus. APK terpasang cocok SHA256 dengan build. Beranda dan detail anak di emulator API 37 menunjukkan terpakai 20 menit, sisa 40 menit sesuai Vivo.
+
+Batas pengujian: mutex mencegah pengiriman bersamaan dalam satu proses. API belum memiliki ID event dari klien untuk mencegah duplikasi jika server menyimpan data lalu respons hilang. Pemulihan cepat membutuhkan layanan aktif dan koneksi API yang berfungsi. Penyebab awal 13 percobaan lama tidak diketahui.
+
+## Sub-Task 44 — Uji kontrol Premium lokal (23 Desember 2026 WIB)
+
+- [x] Parent emulator API 37 dan Launcher Vivo V2248 mode dasar. Paket FREE dinaikkan sementara di DB dev tanpa transaksi. Empat perintah dikonfirmasi EXECUTED lewat polling. Pesan tampil (22,2 detik), layar istirahat muncul (18,4 detik), Home kembali setelah buka kunci (27,4 detik), dan bonus 15 menit diterapkan (4,8 detik). Durasi diukur dari pembuatan hingga konfirmasi di server.
+- [x] Ubah sementara jadwal Rabu lewat Parent. Setelah refresh Home, mulai 12.00 menampilkan waktu bermain berikutnya 12.00. Uji ini tidak menunggu pergantian jam alami. Batas 20 menit memunculkan layar istirahat. Minta Izin di Vivo menghasilkan notifikasi dalam aplikasi Parent. Ketukan membuka kontrol, tambahan waktu membuat kedua layar menunjukkan sisa 15 menit.
+- [x] Matikan sementara izin Kalkulator. Pembukaan langsung lewat ADB kembali ke Launcher dan muncul di pusat notifikasi Parent dengan nama paket. Ini tidak menguji push FCM atau perintah BLOCK_APP.
+- [x] Pulihkan izin Kalkulator, jadwal 06.00–23.59 dengan batas 60 menit dan paket Gratis tanpa kedaluwarsa. Bonus 15 menit tetap berlaku sampai hari WIB berganti. Kedua app menunjukkan 55 menit tersisa. Riwayat perintah dan notifikasi uji dipertahankan.
+- [x] Tindak lanjut di Sub-Task 45. Setelah penurunan paket langsung di DB, halaman langganan sempat menunjukkan Gratis namun tab Akun masih Premium sampai Parent dibuka ulang.
+
+## Sub-Task 45 — Status paket Akun dan nama aplikasi di notifikasi (23 Desember 2026 WIB)
+
+- [x] GET dan PATCH profil memakai effectiveTier. Parent mengambil profil saat tab Akun aktif kembali dan tiap 30 detik ketika terlihat. Saat offline profil terakhir tetap tersedia.
+- [x] Notifikasi percobaan membuka aplikasi memakai nama dari daftar HP terkait. Riwayat lama diterjemahkan saat dibaca tanpa migrasi. Jika nama tidak tersedia, tampilkan “aplikasi yang diblokir”.
+- [x] Build API, lint API, 84 Jest, build debug Parent dan 47 tes Parent lulus. API dev diperbarui. APK Parent di emulator API 37 cocok dengan build.
+- [x] Uji emulator dengan riwayat asli menampilkan “BILAL mencoba membuka Kalkulator.” Paket Gratis berubah ke Premium saat tab dibuka kembali dan menjadi Gratis saat masa uji berakhir, tab tetap terbuka dan PID sama. DB dev dikembalikan ke FREE tanpa tanggal kedaluwarsa. Tidak ada transaksi. Notifikasi baru diuji melalui Jest, Vivo tidak tersedia lewat ADB saat uji ini. Firebase ditunda.
+
+## Sub-Task 46 — Harga paket langsung dari PostgreSQL (23 Desember 2026 WIB)
+
+- [x] Migrasi dev menambah subscription_prices dan subscriptions.amount, mengisi 19 pesanan Premium dan 3 Family dengan harga tetap sebelumnya. Pengelolaan lewat SQL di docs/harga-paket.md.
+- [x] Harga dibaca saat menampilkan paket dan membuat pesanan. Webhook memeriksa nominal pesanan. Parent mengirim expectedPrice dan memuat harga ulang bila berubah. Landing dan JSON-LD memuat harga API publik.
+- [x] Build API, lint API, 86 Jest, build debug dan 48 tes Parent lulus. APK di emulator cocok dengan build. Uji perubahan DB Premium Rp19.900 tanpa restart API di Chrome dan emulator berhasil. Harga kembali Rp29.000 dan Rp49.000. Pengujian pembayaran memakai mock, tanpa transaksi nyata. Belum diterapkan ke produksi.
+
+## Sub-Task 47 — Konfigurasi Firebase lokal (23 Desember 2026 WIB)
+
+- [x] Konfigurasi kedua package diverifikasi. Backend mendukung FIREBASE_SERVICE_ACCOUNT_FILE dengan fallback JSON. Kredensial di luar repo, mode 0600. Autentikasi Google berhasil.
+- [x] Build API, lint API, 86 Jest, 85 tes Launcher dan 48 tes Parent lulus. Kedua APK debug dengan Google Services terpasang dan checksum cocok. Registrasi token server HTTP 200 di kedua perangkat.
+- [x] Dua pengiriman lewat FcmService muncul di notifikasi sistem Parent emulator (foreground dan background). Pesan data uji tanpa aksi mencapai handler Launcher Vivo. Akun tetap FREE. Launcher Vivo bawaan aktif dan Kana Launcher kembali dihentikan setelah tes.
+- [ ] Saat siap mengaktifkan kembali Launcher dan menguji dengan akun Premium, verifikasi perintah dari UI Parent sampai ack melalui FCM. Deployment produksi belum dilakukan.
+
+## Sub-Task 48 — Landing: screen time dan fitur unggulan (23 Desember 2026 WIB)
+
+- [x] Tambah bagian Screen time (anjuran per usia, data BPS, kebiasaan keluarga), batas harian per aplikasi, dan kontrol jarak jauh. Sumber dicatat di README landing.
+- [x] Ganti screenshot beranda Parent dan tambah layar kontrol jarak jauh. Sesuaikan kartu harga, langkah pemasangan, FAQ, meta, dan JSON-LD.
+- [x] Hapus klaim blokir aplikasi dari paket Premium. API mendukung BLOCK_APP, tetapi Kana Parent belum punya tombolnya.
+- [x] Periksa tata letak di Chrome pada 320, 375, 768, 1024, dan 1280 px. Tautan Google Play, domain, dan email masih menunggu pemilik.

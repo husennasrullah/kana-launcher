@@ -7,7 +7,6 @@ import com.google.gson.Gson
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.google.gson.reflect.TypeToken
-import com.kidslaunch.launcher.BuildConfig
 import com.kidslaunch.launcher.data.local.dao.UsageEventDao
 import com.kidslaunch.launcher.data.local.dao.WhitelistedAppDao
 import com.kidslaunch.launcher.data.local.datastore.ChildSettingsDataStore
@@ -17,12 +16,9 @@ import com.kidslaunch.launcher.data.remote.ApiService
 import com.kidslaunch.launcher.data.remote.dto.BlockedAttemptRequest
 import com.kidslaunch.launcher.data.remote.dto.PairRequest
 import com.kidslaunch.launcher.data.remote.dto.RemoteCommandDto
-import com.kidslaunch.launcher.data.remote.dto.SyncUsageRequest
 import com.kidslaunch.launcher.data.remote.dto.UpdateFcmTokenRequest
-import com.kidslaunch.launcher.data.remote.dto.UsageEventRequest
 import com.kidslaunch.launcher.data.local.entity.UsageEventEntity
 import com.kidslaunch.launcher.domain.AuthFailure
-import com.kidslaunch.launcher.domain.CommandEffect
 import com.kidslaunch.launcher.domain.CommandInterpreter
 import com.kidslaunch.launcher.domain.TrackedEvent
 import com.kidslaunch.shared.CommandType
@@ -52,7 +48,6 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import retrofit2.HttpException
 import java.io.IOException
-import java.time.Instant
 import java.time.LocalTime
 import java.time.ZonedDateTime
 import javax.inject.Inject
@@ -95,7 +90,7 @@ class KidsRepository @Inject constructor(
         if (FirebaseApp.getApps(context).isEmpty()) return FCM_PLACEHOLDER
         return suspendCancellableCoroutine { cont ->
             FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
-                cont.resume(task.result?.takeIf { task.isSuccessful && it.isNotBlank() } ?: FCM_PLACEHOLDER)
+                cont.resume(task.takeIf { it.isSuccessful }?.result?.takeIf { it.isNotBlank() } ?: FCM_PLACEHOLDER)
             }
         }
     }
@@ -121,6 +116,7 @@ class KidsRepository @Inject constructor(
                     WhitelistedAppEntity(
                         packageName = it.packageName, serverId = it.id, appName = it.appName,
                         appIconUrl = it.appIconUrl, dailyLimitMinutes = it.dailyLimitMinutes, isEnabled = it.isEnabled,
+                        category = it.category,
                     )
                 })
                 settings.pruneBlockedPackages(apps.map { it.packageName }.toSet())
@@ -185,34 +181,11 @@ class KidsRepository @Inject constructor(
         }
     }
 
-    /**
-     * Kirim event yang belum ter-sync ke `POST /usage` (maks 500 per request), ulangi sampai habis.
-     * Event ditandai synced hanya bila server menerima, jadi gagal di tengah jalan tidak menghilangkan data
-     * (paling buruk terkirim dobel bila respons hilang di jaringan; server tidak punya idempotency key).
-     */
+    // Shared by the foreground service, daily limit handler and WorkManager.
+    private val usageUploader = UsageUploader(usageDao, api::syncUsage)
+
     suspend fun syncUsage(): Result<Int> = safeCall {
-        var total = 0
-        while (true) {
-            val batch = usageDao.getUnsynced(SYNC_BATCH)
-            if (batch.isEmpty()) break
-            api.syncUsage(
-                SyncUsageRequest(
-                    batch.map {
-                        UsageEventRequest(
-                            packageName = it.packageName,
-                            durationSeconds = it.durationSeconds,
-                            eventType = it.eventType,
-                            timestamp = Instant.ofEpochMilli(it.occurredAtMillis).toString(),
-                        )
-                    },
-                ),
-            )
-            usageDao.markSynced(batch.map { it.id })
-            total += batch.size
-            if (batch.size < SYNC_BATCH) break
-        }
-        usageDao.deleteSyncedBefore(System.currentTimeMillis() - RETENTION_MILLIS)
-        total
+        usageUploader.upload()
     }.also { handleAuthFailure(it) }
 
     /** Kirim ulang FCM token terbaru (mis. setelah Firebase aktif atau token berganti). */
@@ -231,18 +204,7 @@ class KidsRepository @Inject constructor(
      * tetap di-ack supaya tidak diambil ulang selamanya.
      */
     suspend fun executeCommand(id: String, type: CommandType, payload: JsonObject?): Result<Unit> = safeCall {
-        // Efek hanya dijalankan sekali per id (FCM dan polling bisa membawa command yang sama)
-        if (settings.claimCommand(id)) {
-            when (val effect = CommandInterpreter.interpret(type, payload)) {
-                CommandEffect.Lock -> settings.setRemoteLocked(true)
-                CommandEffect.Unlock -> settings.setRemoteLocked(false)
-                is CommandEffect.ShowMessage -> settings.savePendingMessage(effect.message)
-                is CommandEffect.ExtendTime ->
-                    settings.addExtraMinutes(effect.minutes, ZonedDateTime.now(WIB).toLocalDate().toString())
-                is CommandEffect.BlockApp -> settings.addBlockedPackage(effect.packageName)
-                is CommandEffect.Invalid -> Unit
-            }
-        }
+        settings.applyCommand(id, CommandInterpreter.interpret(type, payload), ZonedDateTime.now(WIB).toLocalDate().toString())
         // Ack selalu dicoba, juga untuk command yang sudah ditangani (idempotent di server)
         api.ackCommand(id)
         Unit
@@ -301,12 +263,9 @@ class KidsRepository @Inject constructor(
 
     // ---- Lapor ke orang tua ----
 
-    /**
-     * Tombol "Minta Izin ke Ayah/Bunda". Backend belum punya endpoint khusus, jadi memakai
-     * `POST /device/blocked-attempt` dengan package launcher sendiri (throttle server 10 menit).
-     */
+    /** Tombol "Minta Izin ke Ayah/Bunda". */
     suspend fun requestMoreTime(): Result<Unit> = safeCall {
-        api.reportBlockedAttempt(BlockedAttemptRequest(BuildConfig.APPLICATION_ID))
+        api.requestTime()
         Unit
     }
 
@@ -349,8 +308,6 @@ class KidsRepository @Inject constructor(
 
     private companion object {
         const val TICK_MILLIS = 30_000L
-        const val SYNC_BATCH = 500
-        const val RETENTION_MILLIS = 7L * 24 * 60 * 60 * 1000
         const val RELINK_MESSAGE = "HP ini perlu dihubungkan ulang. Orang tua: ketuk tombol kunci dan masukkan PIN."
         const val FCM_PLACEHOLDER = "no-fcm-token"
     }
