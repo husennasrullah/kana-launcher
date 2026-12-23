@@ -31,3 +31,6 @@ captures/
 *.iml
 .DS_Store
 __pycache__/
+
+# Berkas kerja AI agent
+.bob/

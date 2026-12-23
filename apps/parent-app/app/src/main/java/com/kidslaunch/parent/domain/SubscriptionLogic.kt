@@ -8,7 +8,7 @@ import java.net.URI
 /** Satu baris perbandingan fitur. Nilai per tier berurutan FREE, PREMIUM, FAMILY. */
 data class PlanFeature(val label: String, val free: String, val premium: String, val family: String)
 
-/** Cermin AGENT.md bagian 4 dan konstanta backend. Harga resmi tetap dari server (`amount` saat create). */
+/** Cermin konstanta backend (`subscription-limits.ts`). Harga resmi tetap dari server (`amount` saat create). */
 val PLAN_FEATURES = listOf(
     PlanFeature("HP anak", "1", "2", "5"),
     PlanFeature("Aplikasi yang diizinkan", "Maks 5", "Tanpa batas", "Tanpa batas"),

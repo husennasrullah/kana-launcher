@@ -36,7 +36,7 @@ import javax.inject.Inject
  * 2. tarik anak kembali ke launcher bila membuka app di luar whitelist, atau saat terkunci
  *    (remote lock, jatah habis, di luar jam) — ini menggantikan `ScreenTimeLockService` di plan
  * 3. saat jatah habis, langsung sync usage; server yang mengirim notifikasi "waktu layar habis"
- *    ke orang tua ketika `POST /usage` membuat total hari ini mencapai batas (AGENT.md bagian 6)
+ *    ke orang tua ketika `POST /usage` membuat total hari ini mencapai batas (docs/teknis/api.md)
  * 4. polling command dan whitelist/aturan tiap 30 detik sebagai cadangan FCM/WorkManager
  */
 @AndroidEntryPoint

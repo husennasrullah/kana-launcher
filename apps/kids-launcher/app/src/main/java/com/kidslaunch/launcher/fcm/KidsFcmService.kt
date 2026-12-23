@@ -21,7 +21,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 
 /**
- * Menerima FCM data message (AGENT.md 7.D): `commandType`, `commandId`, `payload` (string JSON), `timestamp`.
+ * Menerima FCM data message (docs/teknis/arsitektur.md): `commandType`, `commandId`, `payload` (string JSON), `timestamp`.
  * Eksekusi dan ack dikerjakan [KidsRepository.executeCommand]; id yang sama dari polling tidak dieksekusi dua kali.
  */
 @AndroidEntryPoint

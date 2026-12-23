@@ -5,7 +5,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
-/** "Hari" mengikuti server: WIB (UTC+7), lihat AGENT.md bagian 15. */
+/** "Hari" mengikuti server: WIB (UTC+7), lihat docs/teknis/arsitektur.md. */
 val WIB: ZoneId = ZoneId.of("Asia/Jakarta")
 
 /** Aturan screen time satu hari. `dayOfWeek` mengikuti server: 0 = Minggu ... 6 = Sabtu. */

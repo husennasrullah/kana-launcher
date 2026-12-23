@@ -1,207 +1,126 @@
-# Kids Launcher SaaS
+<div align="center">
 
-Platform Android launcher khusus anak usia 3–9 tahun dengan sistem parental control jarak jauh dan model bisnis freemium.
+<img src="apps/landing/assets/brand-mark.png" width="96" alt="Logo Kana">
 
----
+# Kana
 
-## 📦 Komponen
+**Jam main yang jelas di HP anak.**<br>
+Beranda Android khusus anak usia 3–9 tahun, diatur dari HP orang tua.
 
-| App | Direktori | Deskripsi |
-|---|---|---|
-| Kids Launcher | `apps/kids-launcher/` | Android launcher di HP anak |
-| Parent App | `apps/parent-app/` | Android app monitoring untuk orang tua |
-| Backend API | `apps/api/` | NestJS REST API |
+![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-243957?logo=android&logoColor=white)
+![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack_Compose-FF890A?logo=kotlin&logoColor=white)
+![NestJS](https://img.shields.io/badge/NestJS-API-243957?logo=nestjs&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-FF890A?logo=postgresql&logoColor=white)
 
----
+[Fitur](#fitur) · [Cara kerja](#cara-kerja) · [Menjalankan di lokal](#menjalankan-di-lokal) · [Dokumentasi](docs/README.md)
 
-## 🚀 Quick Start (Local Development)
+<img src="apps/landing/assets/kids-home-dark.webp" width="200" alt="Beranda Kana Launcher mode gelap">
+<img src="apps/landing/assets/kids-home-light.webp" width="200" alt="Beranda Kana Launcher mode terang">
+<img src="apps/landing/assets/parent-dashboard.webp" width="200" alt="Beranda Kana Parent">
 
-### Prerequisites
-- Docker & Docker Compose
-- Node.js 20 LTS
-- Android Studio (untuk Android apps)
+</div>
 
-### 1. Clone & Setup
+> **Status:** dalam pengembangan dan belum dirilis di Google Play. Lihat [rencana kerja](docs/rencana/rencana-kerja.md).
 
-```bash
-git clone https://github.com/username/kids-saas.git
-cd kids-saas
+## Fitur
 
-# Salin dan isi environment variables
-cp .env.example .env
-# Edit .env — isi semua nilai yang diperlukan
+**Kana Launcher, di HP anak**
+- Beranda berisi aplikasi yang diizinkan, dikelompokkan per kategori
+- Sisa waktu bermain, jam istirahat, dan batas per aplikasi
+- Kembali ke beranda saat anak membuka aplikasi yang tidak diizinkan
+- Tombol "Minta Izin" saat waktu habis, dan PIN untuk orang tua
+- Aturan terakhir tetap berlaku saat offline
+
+**Kana Parent, di HP orang tua**
+- Pilih aplikasi dari daftar yang benar-benar terpasang di HP anak
+- Atur jadwal dan jatah waktu per hari
+- Laporan pemakaian harian, 7 hari, dan 30 hari
+- Kunci HP, buka kunci, kirim pesan, dan tambah waktu dari jauh
+- Beberapa HP anak dalam satu akun
+
+## Cara kerja
+
+```mermaid
+flowchart LR
+    P["Kana Parent<br>HP orang tua"] <--> A["API<br>NestJS"]
+    L["Kana Launcher<br>HP anak"] <--> A
+    A --> D[("PostgreSQL<br>Redis")]
+    A --> F["Firebase"]
+    F -. push .-> P
+    F -. perintah .-> L
+    A <--> S["SumoPod<br>QRIS"]
 ```
 
-### 2. Jalankan Backend
+Detailnya ada di [dokumen arsitektur](docs/teknis/arsitektur.md).
+
+## Paket
+
+| | Gratis | Kana Premium | Kana Family |
+|---|:---:|:---:|:---:|
+| Harga awal per 30 hari | Rp0 | Rp29.000 | Rp49.000 |
+| HP anak | 1 | 2 | 5 |
+| Aplikasi diizinkan per HP | 5 | Tanpa batas | Tanpa batas |
+| Jadwal dan batas waktu | ✓ | ✓ | ✓ |
+| Kontrol jarak jauh | – | ✓ | ✓ |
+| Riwayat laporan di API | Hari ini | 30 hari | 90 hari |
+
+## Menjalankan di lokal
+
+Butuh Docker, JDK 17, dan Android Studio.
+
+**1. Jalankan API**
 
 ```bash
-# Jalankan semua service (API + PostgreSQL + Redis)
+git clone https://github.com/husennasrullah/kana-launcher.git
+cd kana-launcher
+cp .env.example .env        # lalu isi nilainya
 docker compose up -d
-
-# Cek status service
-docker compose ps
-
-# Lihat log API
-docker compose logs -f api
-```
-
-API akan berjalan di: `http://localhost:3000`
-Swagger docs: `http://localhost:3000/api/docs`
-
-### 3. Jalankan Database Migration
-
-```bash
-docker compose exec api npx prisma migrate dev
+docker compose exec api npx prisma migrate deploy
 docker compose exec api npx prisma db seed
 ```
 
-### 4. Android Development
+API tersedia di `http://localhost:3000` dan Swagger di `http://localhost:3000/api/docs`. Akun contohnya `ayah@demo.com` dengan password `password123`.
 
-```bash
-# Buka di Android Studio
-# kids-launcher: open apps/kids-launcher/
-# parent-app: open apps/parent-app/
+**2. Jalankan aplikasi Android**
 
-# Ubah BASE_URL di local.properties
-# api.base.url=http://10.0.2.2:3000  (untuk emulator)
-# api.base.url=http://192.168.x.x:3000  (untuk device fisik)
+Isi `local.properties` di `apps/kids-launcher/` dan `apps/parent-app/`, lalu buka masing-masing folder di Android Studio. Garis miring di akhir URL wajib ada.
+
+```properties
+sdk.dir=/path/ke/Android/Sdk
+api.baseUrl=http://10.0.2.2:3000/
 ```
 
----
+Alamat `10.0.2.2` berlaku untuk emulator. Untuk HP fisik, ikuti [panduan uji perangkat](docs/panduan/uji-perangkat.md).
 
-## 🛠️ Tech Stack
+**3. Coba API dengan Postman**
 
-**Backend:**
-- NestJS (TypeScript) + Prisma ORM
-- PostgreSQL 16 + Redis 7
-- Firebase FCM untuk push notification. Lihat [panduan setup dan pengujian Firebase](docs/firebase-setup.md).
-- SumoPod Managed Payment (QRIS) untuk payment gateway
-- Docker + Nginx + Let's Encrypt
+Impor koleksi dan environment dari [`docs/postman/`](docs/postman/README.md).
 
-**Android:**
-- Kotlin + Jetpack Compose
-- MVVM + Hilt + Room + DataStore
-- Retrofit + Coil + Firebase
-
----
-
-## 🚢 Deployment ke VPS
-
-### 1. Setup VPS Baru (jalankan sekali)
-
-```bash
-# Di VPS (Ubuntu 24.04)
-curl -o setup-vps.sh https://raw.githubusercontent.com/username/kids-saas/main/scripts/setup-vps.sh
-sudo bash setup-vps.sh
-```
-
-Script ini akan menginstall: Docker, Docker Compose, UFW firewall, Fail2Ban, dan setup cron backup.
-
-### 2. Konfigurasi GitHub Secrets
-
-Di repository → Settings → Secrets and variables → Actions, tambahkan:
-
-| Secret | Nilai |
-|---|---|
-| `VPS_HOST` | IP address VPS |
-| `VPS_USER` | Username SSH (biasanya `root` atau `ubuntu`) |
-| `VPS_SSH_KEY` | Private key SSH (isi dengan `cat ~/.ssh/id_rsa`) |
-| `VPS_PORT` | Port SSH (default: `22`) |
-
-### 3. Deploy
-
-Push ke branch `main` untuk trigger deploy otomatis:
-
-```bash
-git push origin main
-```
-
-Pipeline akan: test → build Docker image → push ke GHCR → deploy ke VPS via SSH.
-
-> **Wajib di VPS:** `.env` harus berisi `COMPOSE_FILE=docker-compose.yml` (ditambahkan otomatis oleh `setup-vps.sh`).
-> Tanpa itu, compose ikut memuat `docker-compose.override.yml` untuk dev: port PostgreSQL/Redis terbuka dan nginx mati.
-> Jangan tambahkan baris ini di `.env` lokal.
-
-### 4. Setup SSL (pertama kali)
-
-```bash
-# Di VPS, setelah DNS domain sudah diarahkan ke IP VPS
-cd /opt/kids-saas
-docker compose run --rm certbot certonly \
-  --webroot -w /var/www/certbot \
-  --email admin@kidslaunch.id \
-  --agree-tos \
-  -d api.kidslaunch.id
-docker compose restart nginx
-```
-
----
-
-## 📁 Struktur Project
+## Struktur project
 
 ```
-kids-saas/
-├── AGENT.md                        ← Panduan kerja AI agent
-├── kids-launcher-saas-plan.md      ← Plan implementasi
-├── docker-compose.yml              ← Production services
-├── docker-compose.override.yml     ← Local dev overrides
-├── .env.example                    ← Template environment vars
-├── nginx/conf.d/api.conf           ← Nginx reverse proxy config
-├── scripts/
-│   ├── setup-vps.sh                ← Initial VPS setup
-│   └── backup-db.sh                ← Database backup script
-├── .github/workflows/
-│   ├── deploy.yml                  ← CI/CD deploy ke VPS
-│   └── pr-check.yml                ← Lint + test setiap PR
 ├── apps/
-│   ├── api/                        ← NestJS Backend
-│   ├── kids-launcher/              ← Android Kotlin (HP anak)
-│   └── parent-app/                 ← Android Kotlin (HP ortu)
-└── packages/
-    └── shared/
-        ├── android-shared/         ← Shared Android library
-        └── api-types/              ← Shared TypeScript types
+│   ├── api/             Backend NestJS dan Prisma
+│   ├── kids-launcher/   Kana Launcher
+│   ├── parent-app/      Kana Parent
+│   └── landing/         Landing page
+├── packages/shared/     Pustaka Android bersama
+├── docs/                Dokumentasi dan koleksi Postman
+├── promo/               Video promo
+├── nginx/               Reverse proxy
+└── scripts/             Setup VPS, backup, dan uji pemblokiran
 ```
 
----
+## Dokumentasi
 
-## 🔧 Perintah Berguna
+| Topik | Dokumen |
+|---|---|
+| Semua dokumen | [docs/README.md](docs/README.md) |
+| Endpoint API | [docs/teknis/api.md](docs/teknis/api.md) |
+| Push notification | [docs/panduan/firebase.md](docs/panduan/firebase.md) |
+| Deployment | [docs/panduan/deployment.md](docs/panduan/deployment.md) |
+| Panduan AI agent | [AGENTS.md](AGENTS.md) |
 
-```bash
-# Lihat log semua service
-docker compose logs -f
+## Lisensi
 
-# Restart hanya API
-docker compose restart api
-
-# Masuk ke container PostgreSQL
-docker compose exec postgres psql -U kidslaunch_user -d kidslaunch
-
-# Masuk ke container Redis
-docker compose exec redis redis-cli
-
-# Jalankan migration baru
-docker compose exec api npx prisma migrate dev --name nama_migration
-
-# Buka Prisma Studio (GUI database)
-docker compose exec api npx prisma studio
-
-# Backup manual
-bash scripts/backup-db.sh
-```
-
----
-
-## 📝 Subscription Tiers
-
-| Tier | Harga | Device | Whitelist |
-|---|---|---|---|
-| Free | Rp 0 | 1 | Max 5 app |
-| Premium | Rp 29.000/bulan | 2 | Unlimited |
-| Family | Rp 49.000/bulan | 5 | Unlimited |
-
----
-
-## 📄 Lisensi
-
-Private — All rights reserved.
+Private. All rights reserved.
