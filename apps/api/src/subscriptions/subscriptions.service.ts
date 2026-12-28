@@ -190,6 +190,15 @@ export class SubscriptionsService {
         where: { id: userId },
         data: { subscriptionTier: plan, subscriptionExpiresAt: periodEnd },
       });
+      if (user.subscriptionTier === "FAMILY") {
+        const device = { parentUserId: userId };
+        if (plan === "FAMILY" && user.subscriptionExpiresAt && user.subscriptionExpiresAt > now) {
+          await tx.deviceMember.updateMany({where: { device, validUntil: {gt: now} }, data: { validUntil: periodEnd }});
+        } else {
+          await tx.deviceMember.deleteMany({ where: { device } });
+          await tx.familyInvite.deleteMany({ where: { device } });
+        }
+      }
       await tx.subscription.update({
         where: { id: subscriptionId },
         data: { currentPeriodEnd: periodEnd },

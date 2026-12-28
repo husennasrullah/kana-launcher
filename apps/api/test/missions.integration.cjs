@@ -155,6 +155,7 @@ async function run() {
     assert.equal((await board()).enabled, false);
     await assert.rejects(submit(1), { status: 403 });
     console.log('Mission integration OK');
+    await require('./family.integration.cjs')(db,user,device,httpDevice,service);
   } finally {
     await db.$disconnect();
     await admin.$executeRawUnsafe(`DROP SCHEMA "${schema}" CASCADE`);

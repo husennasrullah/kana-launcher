@@ -1,3 +1,4 @@
+import { access } from '../family/access';
 import {
   BadRequestException,
   ForbiddenException,
@@ -34,6 +35,10 @@ const DEVICE_SELECT = {
 
 @Injectable()
 export class DevicesService {
+  readable(userId: string, deviceId: string) {
+    return access(this.prisma, userId, deviceId);
+  }
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,

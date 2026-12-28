@@ -114,3 +114,23 @@ Semua operasi mengembalikan papan misi terbaru dalam `data`. Gunakan `items[].id
 - `minutes` bernilai 0, 5, 10 atau 15. Untuk hadiah menit, minimal satu hari pilihan harus punya jadwal. Bila hari ini tanpa aturan, jam sudah berakhir atau bonus akan melewati 30 menit, anak hanya menerima bintang.
 - Status `OPEN` atau `RETRY` bisa diajukan menjadi `PENDING`. Hanya `PENDING` bisa dikembalikan untuk mencoba lagi. Orang tua dapat menyetujui langsung hingga `DONE`. Pengiriman ulang dengan revisi dan aksi identik tidak menambah hadiah. Revisi yang bertentangan menghasilkan 409. HP yang bukan milik pengguna atau misi di luar hari ini menghasilkan 404.
 - Hari berganti pada 00.00 WIB. Misi lama tidak dapat disetujui lagi. Launcher mengambil total bonus hari ini saat pemeriksaan berkala dan menggabungkannya dengan tambahan manual. Angka persetujuan di API belum menjamin HP yang sedang offline telah menerima bonus. Gunakan APK terbaru di kedua sisi.
+
+## Akses keluarga di staging
+
+Gunakan JWT orang tua. `D` berarti `/devices/:id`. Daftar biasa `GET /devices` tetap khusus HP milik sendiri. Akses keluarga memerlukan pemilik dengan Family aktif. Batas sementara satu akun tambahan unik per pemilik untuk semua HP, termasuk pengamat.
+
+| Metode dan jalur | Penggunaan |
+|---|---|
+| GET /family/devices | HP milik sendiri dan bersama, peran serta kesiapan Launcher |
+| GET D/family | Peran dan 25 aktivitas terbaru. Hanya pemilik melihat daftar anggota dan permintaan |
+| POST D/invites | Pemilik mengirim `{"role":"CAREGIVER"}` atau `{"role":"VIEWER"}`. Kode baru menggantikan undangan lama. Berlaku maksimal 24 jam dan dibatasi masa paket |
+| POST /family/invites/preview | Kirim `{"code":"…"}` untuk melihat peran tanpa informasi anak |
+| POST /family/invites/claim | Body sama. Klaim satu kali, tunggu konfirmasi pemilik |
+| POST D/invites/:invite/confirm | Pemilik memeriksa nama dan email lalu menyetujui |
+| DELETE D/invites/:invite | Batalkan undangan |
+| PATCH D/members/:member | Ubah peran dengan body seperti pembuatan undangan |
+| DELETE D/members/:member | Cabut akses. Pakai `me` untuk keluar sendiri |
+
+Pengamat bisa membaca aturan, aplikasi, laporan dan misi. Pendamping juga bisa mengubah aturan, aplikasi, mengelola misi dan mengirim perintah bila HP mendukung pengambilan perintah. Ubah nama dan putuskan HP tetap khusus pemilik. Anggota hanya melihat riwayat perintah yang dikirimnya sendiri. Setelah dicabut, permintaan berikutnya ditolak (403 atau 404).
+
+Launcher mengirim header `X-Kana-Commands: fetch-v1` pada `GET /device/commands/pending`. Perintah pendamping hanya mengirim sinyal FCM `COMMAND_AVAILABLE` dan ID HP. API memeriksa keanggotaan lagi saat HP mengambil perintah. Perubahan peran dan pencabutan membatalkan antrean anggota tersebut. Perintah yang sudah diterima HP mungkin tetap dijalankan.

@@ -11,6 +11,7 @@ describe('Nama aplikasi di notifikasi', () => {
         deviceName: 'Nara', parentUserId: 'p', parent: { fcmToken: null }, installedApps,
       }) },
       parentNotification: { create },
+      deviceMember: { findMany: jest.fn().mockResolvedValue([]) },
     };
     const redis = { setIfAbsent: jest.fn().mockResolvedValue(true) };
     const service = new NotificationsService(prisma as never, redis as never, {} as never);

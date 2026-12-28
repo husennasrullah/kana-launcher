@@ -67,6 +67,9 @@ enum UsageEventType {
 // ============================================================
 
 model User {
+  sharedAccess DeviceMember[]
+  claims FamilyInvite[]
+  activities FamilyActivity[]
   id                    String           @id @default(uuid())
   email                 String           @unique
   name                  String
@@ -86,6 +89,10 @@ model User {
 }
 
 model ChildDevice {
+  members DeviceMember[]
+  invites FamilyInvite[]
+  activities FamilyActivity[]
+  fetchCommands Boolean @default(false)
   missions Mission[]
   id                    String    @id @default(uuid())
   parentUserId          String
@@ -187,6 +194,7 @@ model UsageEvent {
 }
 
 model RemoteCommand {
+  memberId String?
   sequence      Int           @unique @default(autoincrement())
   id            String        @id @default(uuid())
   childDeviceId String
@@ -287,4 +295,44 @@ model MissionDay {
 
   @@unique([missionId, date])
   @@map("mission_days")
+}
+
+enum FamilyRole {
+  CAREGIVER
+  VIEWER
+}
+
+model DeviceMember {
+  id String @id @default(uuid())
+  deviceId String
+  userId String
+  role FamilyRole
+  validUntil DateTime
+  device ChildDevice @relation(fields:[deviceId], references:[id], onDelete:Cascade)
+  user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+  @@unique([deviceId,userId])
+  @@index([userId])
+}
+
+model FamilyInvite {
+  id String @id @default(uuid())
+  deviceId String
+  role FamilyRole
+  digest String @unique
+  expiresAt DateTime
+  claimantId String?
+  claimant User? @relation(fields:[claimantId], references:[id], onDelete:Cascade)
+  device ChildDevice @relation(fields:[deviceId], references:[id], onDelete:Cascade)
+  @@index([deviceId])
+}
+
+model FamilyActivity {
+  id String @id @default(uuid())
+  deviceId String
+  actorId String?
+  action String
+  createdAt DateTime @default(now())
+  device ChildDevice @relation(fields:[deviceId], references:[id], onDelete:Cascade)
+  actor User? @relation(fields:[actorId], references:[id], onDelete:SetNull)
+  @@index([deviceId,createdAt])
 }

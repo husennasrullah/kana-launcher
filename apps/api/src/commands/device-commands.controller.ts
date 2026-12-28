@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, Patch, UseGuards } from '@nestjs/common';
+import { Headers, Body, Controller, Get, HttpCode, HttpStatus, Param, Patch, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { DeviceAuthGuard } from '../common/guards/device-auth.guard';
@@ -16,8 +16,8 @@ export class DeviceCommandsController {
 
   @Get('pending')
   @ApiOperation({ summary: 'Kana Launcher: ambil command yang belum dieksekusi (fallback FCM)' })
-  pending(@CurrentUser() device: DeviceUser) {
-    return this.commands.getPendingCommands(device.deviceId);
+  pending(@CurrentUser() device: DeviceUser, @Headers('x-kana-commands') version?: string) {
+    return this.commands.getPendingCommands(device.deviceId, version === 'fetch-v1', device.fetchCommands);
   }
 
   @Patch(':commandId/ack')

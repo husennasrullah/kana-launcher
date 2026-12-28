@@ -1,3 +1,4 @@
+import {activeFamily} from '../family/access';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../common/prisma/prisma.service';
@@ -157,6 +158,15 @@ export class NotificationsService {
     await this.prisma.parentNotification.create({
       data: { childDeviceId: data.deviceId, type: data.type, title, body },
     });
+    const members = await this.prisma.deviceMember.findMany({
+      where: { deviceId: data.deviceId, validUntil: { gt: new Date() }, device: { isActive: true, parent: activeFamily() } },
+      select: { user: { select: { fcmToken: true } } },
+    });
+    for (const { user } of members) {
+      if (user.fcmToken && user.fcmToken !== token) {
+        await this.fcm.sendNotification(user.fcmToken, "Akses keluarga", "Ada kabar baru. Buka Akses keluarga untuk melihatnya.", { type: "FAMILY_UPDATE" });
+      }
+    }
     if (!token) return;
     const result = await this.fcm.sendNotification(token, title, body, data);
     if (result.tokenInvalid) {

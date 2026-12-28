@@ -9,7 +9,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { localDayOfWeek, startOfLocalDay, toLocalDateString } from '../common/utils/local-time';
 import { NotificationsService } from '../notifications/notifications.service';
-import { effectiveTier } from '../subscriptions/subscription-logic';
+import { access, logAction } from '../family/access';
 import { CreateMissionDto, DecisionDto } from './missions.dto';
 
 type Change =
@@ -40,17 +40,13 @@ export class MissionsService {
     let notify = false;
     const board = await this.db.$transaction(async (tx) => {
       // Serialize submissions, approvals and the daily cap for one device.
-      const rows = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM child_devices
-        WHERE id = ${deviceId} AND "parentUserId" = ${parentId} AND "isActive" FOR UPDATE`;
-      if (!rows.length) throw new NotFoundException('HP tidak ditemukan');
-      const user = await tx.user.findUniqueOrThrow({
-        where: { id: parentId },
-        select: { subscriptionTier: true, subscriptionExpiresAt: true },
-      });
+      if (!change) await tx.$queryRaw`SELECT id FROM child_devices WHERE id = ${deviceId} FOR UPDATE`;
+      const grant = await access(tx,parentId,deviceId,!!change);
+      if (change && change.kind !== 'submit') await logAction(tx,deviceId,parentId,'Mengelola misi');
       const now = new Date();
       const date = toLocalDateString(now);
       const day = localDayOfWeek(now);
-      const enabled = effectiveTier(user.subscriptionTier, user.subscriptionExpiresAt, now) !== 'FREE';
+      const enabled = grant.tier !== 'FREE';
       const where = { mission: { childDeviceId: deviceId } };
       const totals = await tx.missionDay.aggregate({
         where: { ...where, date, status: 'DONE' },

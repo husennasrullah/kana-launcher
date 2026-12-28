@@ -6,6 +6,7 @@ export interface DevicePayload {
 
 /** Objek yang di-attach ke request.user oleh DeviceJwtStrategy. */
 export interface DeviceUser {
+  fetchCommands?: boolean;
   deviceId: string;
   parentUserId: string;
 }

@@ -1805,7 +1805,12 @@
           ],
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "X-Kana-Commands",
+                "value": "fetch-v1"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/device/commands/pending",
               "host": [
@@ -2331,6 +2336,237 @@
       ]
     },
     {
+      "name": "9c. Akses keluarga",
+      "item": [
+        {
+          "name": "Daftar HP keluarga",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/family/devices",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Anggota dan aktivitas",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/devices/{{deviceId}}/family",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Undang",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/devices/{{deviceId}}/invites",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"role\": \"CAREGIVER\"}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Periksa kode",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/family/invites/preview",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"code\": \"{{familyCode}}\"}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ajukan akses",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/family/invites/claim",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"code\": \"{{familyCode}}\"}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Setujui",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/devices/{{deviceId}}/invites/{{inviteId}}/confirm",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Batalkan",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/devices/{{deviceId}}/invites/{{inviteId}}",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ubah peran",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/devices/{{deviceId}}/members/{{memberId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"role\": \"VIEWER\"}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Cabut akses",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/devices/{{deviceId}}/members/{{memberId}}",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Keluar",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/devices/{{deviceId}}/members/me",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
       "name": "10. Bersihkan",
       "description": "Hati-hati: folder ini menghapus data akun yang sedang dipakai.",
       "item": [
@@ -2518,6 +2754,18 @@
     },
     {
       "key": "missionRevision",
+      "value": ""
+    },
+    {
+      "key": "familyCode",
+      "value": ""
+    },
+    {
+      "key": "inviteId",
+      "value": ""
+    },
+    {
+      "key": "memberId",
       "value": ""
     }
   ]

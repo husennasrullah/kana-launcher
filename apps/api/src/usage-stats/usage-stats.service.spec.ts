@@ -17,7 +17,7 @@ describe('Parent usage summary', () => {
       whitelistedApp: { findMany: jest.fn().mockResolvedValue([]) },
       appIcon: { findMany: jest.fn().mockResolvedValue([{ packageName: 'example.reader', data: 'icon' }]) },
     };
-    const devices = { findOwnedActiveDevice: jest.fn() };
+    const devices = { readable: jest.fn().mockResolvedValue({tier:'FREE'}) };
     const service = new UsageStatsService(prisma as never, devices as never, {} as never);
     const report = await service.getUsageSummary(
       { id: 'parent', email: 'parent@example.com', name: 'Parent', subscriptionTier: 'FREE' },

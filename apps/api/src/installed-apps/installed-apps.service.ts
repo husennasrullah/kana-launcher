@@ -35,7 +35,7 @@ export class InstalledAppsService {
   }
 
   async list(userId: string, deviceId: string) {
-    await this.devices.findOwnedActiveDevice(userId, deviceId);
+    await this.devices.readable(userId, deviceId);
     const device = await this.prisma.childDevice.findUniqueOrThrow({
       where: { id: deviceId }, select: { installedApps: true, installedAppsSyncedAt: true, appIcons: { select: { packageName: true, data: true } } },
     });

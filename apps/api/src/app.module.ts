@@ -1,3 +1,5 @@
+import { FamilyController } from './family/family.controller';
+import { FamilyService } from './family/family.service';
 import { MissionsController, ChildMissionsController } from './missions/missions.controller';
 import { MissionsService } from './missions/missions.service';
 import { InstalledAppsModule } from './installed-apps/installed-apps.module';
@@ -17,8 +19,8 @@ import { SubscriptionsModule } from './subscriptions/subscriptions.module';
 import { UsersModule } from './users/users.module';
 
 @Module({
-  controllers: [MissionsController, ChildMissionsController],
-  providers: [MissionsService],
+  controllers: [FamilyController, MissionsController, ChildMissionsController],
+  providers: [FamilyService, MissionsService],
   imports: [
     // Config: baca .env, tersedia global di seluruh aplikasi
     ConfigModule.forRoot({

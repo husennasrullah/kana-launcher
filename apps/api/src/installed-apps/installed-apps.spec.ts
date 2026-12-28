@@ -32,14 +32,14 @@ describe('Installed app inventory', () => {
   });
   it('does not expose another parent device inventory', async () => {
     const prisma = { childDevice: { findUniqueOrThrow: jest.fn() } };
-    const devices = { findOwnedActiveDevice: jest.fn().mockRejectedValue(new NotFoundException()) };
+    const devices = { readable: jest.fn().mockRejectedValue(new NotFoundException()) };
     const service = new InstalledAppsService(prisma as never, devices as never);
     await expect(service.list('other-parent', 'device-a')).rejects.toBeInstanceOf(NotFoundException);
     expect(prisma.childDevice.findUniqueOrThrow).not.toHaveBeenCalled();
   });
   it('distinguishes never synced from a synced empty device', async () => {
     const prisma = { childDevice: { findUniqueOrThrow: jest.fn().mockResolvedValue({ installedApps: null, installedAppsSyncedAt: null, appIcons: [] }) } };
-    const devices = { findOwnedActiveDevice: jest.fn().mockResolvedValue({}) };
+    const devices = { readable: jest.fn().mockResolvedValue({}) };
     const service = new InstalledAppsService(prisma as never, devices as never);
     expect(await service.list('parent', 'device')).toEqual({ apps: [], syncedAt: null });
     const now = new Date();

@@ -32,7 +32,7 @@ export class DeviceJwtStrategy extends PassportStrategy(Strategy, 'device-jwt') 
 
     const device = await this.prisma.childDevice.findUnique({
       where: { id: payload.sub },
-      select: { id: true, parentUserId: true, isActive: true },
+      select: { id: true, parentUserId: true, isActive: true, fetchCommands: true },
     });
 
     if (!device) {
@@ -44,6 +44,6 @@ export class DeviceJwtStrategy extends PassportStrategy(Strategy, 'device-jwt') 
       throw new UnauthorizedException({ message: 'Device sudah dihapus orang tua', code: DEVICE_REMOVED });
     }
 
-    return { deviceId: device.id, parentUserId: device.parentUserId };
+    return { deviceId: device.id, parentUserId: device.parentUserId, fetchCommands: device.fetchCommands };
   }
 }

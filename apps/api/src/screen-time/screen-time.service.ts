@@ -1,3 +1,4 @@
+import { change } from '../family/access';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../common/prisma/prisma.service';
@@ -21,7 +22,7 @@ export class ScreenTimeService {
 
   /** Untuk Parent App. */
   async getRules(userId: string, deviceId: string) {
-    await this.devices.findOwnedActiveDevice(userId, deviceId);
+    await this.devices.readable(userId, deviceId);
     return this.listRules(deviceId);
   }
 
@@ -34,43 +35,38 @@ export class ScreenTimeService {
     });
   }
 
-  async upsertRule(
-    userId: string,
-    deviceId: string,
-    dayOfWeek: number,
-    dto: UpsertScreenTimeRuleDto,
-  ) {
+  async upsertRule(userId: string, deviceId: string, dayOfWeek: number, dto: UpsertScreenTimeRuleDto) {
     this.assertValidDay(dayOfWeek);
     if (dto.allowedFrom >= dto.allowedUntil) {
       // Format HH:mm berpadding nol, jadi perbandingan string = perbandingan waktu
       throw new BadRequestException('allowedFrom harus lebih awal dari allowedUntil');
     }
-    await this.devices.findOwnedActiveDevice(userId, deviceId);
+    return change(this.prisma, userId, deviceId, 'Mengatur waktu layar', async (tx) => {
+      const data = {
+        allowedFrom: dto.allowedFrom,
+        allowedUntil: dto.allowedUntil,
+        totalDailyLimitMinutes: dto.totalDailyLimitMinutes,
+      };
 
-    const data = {
-      allowedFrom: dto.allowedFrom,
-      allowedUntil: dto.allowedUntil,
-      totalDailyLimitMinutes: dto.totalDailyLimitMinutes,
-    };
-
-    return this.prisma.screenTimeRule.upsert({
-      where: { childDeviceId_dayOfWeek: { childDeviceId: deviceId, dayOfWeek } },
-      update: data,
-      create: { childDeviceId: deviceId, dayOfWeek, ...data },
-      select: RULE_SELECT,
+      return tx.screenTimeRule.upsert({
+        where: { childDeviceId_dayOfWeek: { childDeviceId: deviceId, dayOfWeek } },
+        update: data,
+        create: { childDeviceId: deviceId, dayOfWeek, ...data },
+        select: RULE_SELECT,
+      });
     });
   }
 
   async deleteRule(userId: string, deviceId: string, dayOfWeek: number): Promise<void> {
     this.assertValidDay(dayOfWeek);
-    await this.devices.findOwnedActiveDevice(userId, deviceId);
-
-    const result = await this.prisma.screenTimeRule.deleteMany({
-      where: { childDeviceId: deviceId, dayOfWeek },
+    return change(this.prisma, userId, deviceId, 'Menghapus jadwal', async (tx) => {
+      const result = await tx.screenTimeRule.deleteMany({
+        where: { childDeviceId: deviceId, dayOfWeek },
+      });
+      if (result.count === 0) {
+        throw new NotFoundException('Aturan untuk hari ini tidak ditemukan');
+      }
     });
-    if (result.count === 0) {
-      throw new NotFoundException('Aturan untuk hari ini tidak ditemukan');
-    }
   }
 
   private assertValidDay(dayOfWeek: number) {

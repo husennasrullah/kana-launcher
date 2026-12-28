@@ -44,7 +44,7 @@ Batas jumlah HP diperiksa saat kode dipakai, bukan saat dibuat. PIN di-hash deng
 |---|---|---|
 | Aplikasi yang diizinkan dan jadwal | Saat launcher dibuka dan tiap ±30 detik selama layanan aktif | WorkManager 15 menit |
 | Riwayat pemakaian | Setelah pengambilan aturan berhasil (±30 detik) | WorkManager 15 menit |
-| Perintah jarak jauh | FCM | Polling ±30 detik |
+| Perintah jarak jauh | FCM | Pengambilan cadangan setiap 5 detik saat aktif, 30 detik saat layar mati, segera saat layar menyala atau jaringan tersedia. Jeda meningkat hingga 30 detik setelah gagal |
 | Daftar aplikasi terpasang | Saat aplikasi dipasang, dihapus, atau launcher dibuka | WorkManager 15 menit |
 
 Kana Launcher membentuk `eventId` dari waktu kejadian dan ID lokal Room. PostgreSQL mencegah duplikasi per HP saat pengiriman diulang dengan ID yang sama.
@@ -53,7 +53,7 @@ Kana Launcher membentuk `eventId` dari waktu kejadian dan ID lokal Room. Postgre
 
 `PENDING` (tersimpan) → `DELIVERED` (diterima Firebase) → `EXECUTED` (dikonfirmasi HP anak). Hanya `EXECUTED` yang berarti sudah dijalankan.
 
-FCM membawa `deviceId`, `sequence`, `commandType`, `commandId`, `payload` (string JSON), dan `timestamp`. Batas usia perintah 24 jam. FCM dan polling berbagi 100 hasil terakhir di DataStore. Konfirmasi ulang memakai waktu eksekusi pertama. Nomor urut kunci atau buka kunci terakhir disimpan terpisah agar perintah lama tidak menimpa keadaan terbaru. Perintah yang ditolak HP dilaporkan sebagai `FAILED`.
+Untuk pendamping, FCM hanya membawa `COMMAND_AVAILABLE` dan ID HP. Launcher mengambil isi perintah dengan pemeriksaan ulang akses. Untuk pemilik, FCM membawa `deviceId`, `sequence`, `commandType`, `commandId`, `payload` (string JSON), dan `timestamp`. Batas usia perintah 24 jam. FCM dan polling berbagi 100 hasil terakhir di DataStore. Konfirmasi ulang memakai waktu eksekusi pertama. Nomor urut kunci atau buka kunci terakhir disimpan terpisah agar perintah lama tidak menimpa keadaan terbaru. Perintah yang ditolak HP dilaporkan sebagai `FAILED`.
 
 Urutan pembaruan untuk instalasi lama adalah Kana Parent yang mengenali `FAILED`, migrasi database, API, lalu Kana Launcher yang membutuhkan `sequence`.
 

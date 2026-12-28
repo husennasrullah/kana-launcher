@@ -1,3 +1,4 @@
+import { change, activeFamily } from '../family/access';
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { CommandStatus, Prisma } from '@prisma/client';
 import { AuthUser } from '../auth/auth.types';
@@ -40,38 +41,47 @@ export class CommandsService {
    * Jika FCM gagal, command tetap PENDING dan bisa diambil device lewat polling.
    */
   async sendCommand(user: AuthUser, deviceId: string, dto: CreateCommandDto) {
-    if (!REMOTE_CONTROL_ALLOWED_BY_TIER[user.subscriptionTier]) {
-      throw new ForbiddenException(
-        'Remote control hanya tersedia untuk paket PREMIUM atau FAMILY. Upgrade paket untuk menggunakannya.',
-      );
-    }
-
-    const device = await this.devices.findOwnedActiveDevice(user.id, deviceId);
-
     const validated = validateCommandPayload(dto.commandType, dto.payload);
     if (!validated.ok) {
       throw new BadRequestException(validated.error);
     }
 
-    const command = await this.prisma.remoteCommand.create({
-      data: {
-        childDeviceId: deviceId,
-        commandType: dto.commandType,
-        payload: validated.payload ?? undefined,
-      },
-      select: COMMAND_SELECT,
-    });
+    const { command, device, delegated } = await change(
+      this.prisma,
+      user.id,
+      deviceId,
+      'Perintah ' + dto.commandType,
+      async (tx, { device, member, tier }) => {
+        if (!REMOTE_CONTROL_ALLOWED_BY_TIER[tier])
+          throw new ForbiddenException('Perlu paket Premium atau Family.');
+        const command = await tx.remoteCommand.create({
+          data: {
+            childDeviceId: deviceId,
+            memberId: member?.id,
+            commandType: dto.commandType,
+            payload: validated.payload ?? undefined,
+          },
+          select: COMMAND_SELECT,
+        });
 
+        return { command, device, delegated: !!member };
+      },
+    );
     if (!device.fcmToken) return command;
 
-    const result = await this.fcm.sendData(device.fcmToken, {
-      commandType: command.commandType,
-      commandId: command.id,
-      deviceId,
-      sequence: String(command.sequence),
-      payload: JSON.stringify(validated.payload ?? {}),
-      timestamp: command.createdAt.toISOString(),
-    });
+    const result = await this.fcm.sendData(
+      device.fcmToken,
+      delegated
+        ? { event: 'COMMAND_AVAILABLE', deviceId }
+        : {
+            commandType: command.commandType,
+            commandId: command.id,
+            deviceId,
+            sequence: String(command.sequence),
+            payload: JSON.stringify(validated.payload ?? {}),
+            timestamp: command.createdAt.toISOString(),
+          },
+    );
 
     if (result.tokenInvalid) {
       await this.prisma.childDevice.updateMany({
@@ -96,9 +106,9 @@ export class CommandsService {
 
   /** Riwayat command terbaru, agar Parent App bisa menampilkan statusnya. */
   async listCommands(userId: string, deviceId: string) {
-    await this.devices.findOwnedActiveDevice(userId, deviceId);
+    const { member } = await this.devices.readable(userId, deviceId);
     return this.prisma.remoteCommand.findMany({
-      where: { childDeviceId: deviceId },
+      where: { childDeviceId: deviceId, ...(member ? { memberId: member.id } : {}) },
       select: COMMAND_SELECT,
       orderBy: { sequence: 'desc' },
       take: HISTORY_LIMIT,
@@ -106,17 +116,40 @@ export class CommandsService {
   }
 
   /** Fallback polling Kana Launcher bila FCM tidak sampai. Urut dari yang terlama. */
-  getPendingCommands(deviceId: string) {
-    return this.prisma.remoteCommand.findMany({
+  async getPendingCommands(deviceId: string, supported = false, known?: boolean) {
+    if (supported !== known) {
+      await this.prisma.childDevice.updateMany({
+        where: { id: deviceId, fetchCommands: !supported },
+        data: { fetchCommands: supported },
+      });
+    }
+    const pending = await this.prisma.remoteCommand.findMany({
       where: {
         childDeviceId: deviceId,
+        ...(!supported ? { memberId: null } : {}),
         status: { in: [CommandStatus.PENDING, CommandStatus.DELIVERED] },
         createdAt: { gt: new Date(Date.now() - COMMAND_MAX_AGE_MS) },
       },
-      select: COMMAND_SELECT,
+      select: { ...COMMAND_SELECT, memberId: true },
       orderBy: { sequence: 'asc' },
       take: PENDING_LIMIT,
     });
+    const ids = pending.flatMap((c) => (c.memberId ? [c.memberId] : []));
+    const allowed = ids.length
+      ? await this.prisma.deviceMember.findMany({
+          where: {
+            id: { in: ids },
+            deviceId,
+            role: 'CAREGIVER',
+            validUntil: { gt: new Date() },
+            device: { isActive: true, parent: activeFamily() },
+          },
+          select: { id: true },
+        })
+      : [];
+    return pending.flatMap(({ memberId, ...command }) =>
+      !memberId || allowed.some((m) => m.id === memberId) ? [command] : [],
+    );
   }
 
   /** Idempotent: ack ulang pada command yang sudah EXECUTED tetap sukses. */
@@ -130,9 +163,10 @@ export class CommandsService {
         childDeviceId: deviceId,
         status: { in: [CommandStatus.PENDING, CommandStatus.DELIVERED] },
       },
-      data: ack.status === 'FAILED'
-        ? { status: CommandStatus.FAILED, executedAt: null }
-        : { status: CommandStatus.EXECUTED, executedAt },
+      data:
+        ack.status === 'FAILED'
+          ? { status: CommandStatus.FAILED, executedAt: null }
+          : { status: CommandStatus.EXECUTED, executedAt },
     });
 
     if (result.count === 0) {

@@ -100,10 +100,10 @@ export class UsageStatsService {
 
   /** Laporan untuk Parent App: total per hari, per app. Riwayat dibatasi sesuai tier. */
   async getUsageSummary(user: AuthUser, deviceId: string, query: GetUsageQueryDto) {
-    await this.devices.findOwnedActiveDevice(user.id, deviceId);
+    const { tier } = await this.devices.readable(user.id, deviceId);
 
     const today = startOfLocalDay(new Date());
-    const historyDays = USAGE_HISTORY_DAYS_BY_TIER[user.subscriptionTier];
+    const historyDays = USAGE_HISTORY_DAYS_BY_TIER[tier];
     const earliest = addDays(today, -(historyDays - 1));
 
     let toDay = query.to ? this.parseDay(query.to, 'to') : today;
@@ -115,7 +115,7 @@ export class UsageStatsService {
     }
     if (fromDay < earliest) {
       throw new ForbiddenException(
-        `Paket ${user.subscriptionTier} hanya dapat melihat riwayat ${historyDays} hari terakhir. Upgrade paket untuk riwayat lebih panjang.`,
+        `Paket ${tier} hanya dapat melihat riwayat ${historyDays} hari terakhir. Upgrade paket untuk riwayat lebih panjang.`,
       );
     }
 
