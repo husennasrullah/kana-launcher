@@ -2057,6 +2057,280 @@
       ]
     },
     {
+      "name": "9b. Misi dan hadiah",
+      "description": "Gunakan akun uji berbayar. Untuk mencoba ulang, jalankan Ajukan penyelesaian setelah Coba lagi.",
+      "item": [
+        {
+          "name": "Lihat misi",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Sukses', () => pm.response.to.be.success);",
+                  "const board = pm.response.json().data;",
+                  "const item = board && board.items.find(m => m.missionId === pm.collectionVariables.get('missionTemplate'));",
+                  "if (item) { pm.collectionVariables.set('missionEntry', item.id); pm.collectionVariables.set('missionRevision', item.revision); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/devices/{{deviceId}}/missions",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Buat misi satu kali",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Sukses', () => pm.response.to.be.success);",
+                  "const board = pm.response.json().data;",
+                  "if (board) pm.collectionVariables.set('missionTemplate', board.templates[board.templates.length - 1].id);",
+                  "const item = board && board.items.find(m => m.missionId === pm.collectionVariables.get('missionTemplate'));",
+                  "if (item) { pm.collectionVariables.set('missionEntry', item.id); pm.collectionVariables.set('missionRevision', item.revision); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/devices/{{deviceId}}/missions",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Membaca bersama\",\n  \"days\": [],\n  \"minutes\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Misi HP anak",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Sukses', () => pm.response.to.be.success);",
+                  "const board = pm.response.json().data;",
+                  "const item = board && board.items.find(m => m.missionId === pm.collectionVariables.get('missionTemplate'));",
+                  "if (item) { pm.collectionVariables.set('missionEntry', item.id); pm.collectionVariables.set('missionRevision', item.revision); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/device/missions/today",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{deviceToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ajukan penyelesaian",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Sukses', () => pm.response.to.be.success);",
+                  "const board = pm.response.json().data;",
+                  "const item = board && board.items.find(m => m.missionId === pm.collectionVariables.get('missionTemplate'));",
+                  "if (item) { pm.collectionVariables.set('missionEntry', item.id); pm.collectionVariables.set('missionRevision', item.revision); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/device/missions/{{missionEntry}}/submit",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{deviceToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"revision\": {{missionRevision}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Coba lagi (opsional, ajukan kembali sesudahnya)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Sukses', () => pm.response.to.be.success);",
+                  "const board = pm.response.json().data;",
+                  "const item = board && board.items.find(m => m.missionId === pm.collectionVariables.get('missionTemplate'));",
+                  "if (item) { pm.collectionVariables.set('missionEntry', item.id); pm.collectionVariables.set('missionRevision', item.revision); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/devices/{{deviceId}}/missions/{{missionEntry}}/decision",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"RETRY\",\n  \"revision\": {{missionRevision}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Setujui dan berikan hadiah",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Sukses', () => pm.response.to.be.success);",
+                  "const board = pm.response.json().data;",
+                  "const item = board && board.items.find(m => m.missionId === pm.collectionVariables.get('missionTemplate'));",
+                  "if (item) { pm.collectionVariables.set('missionEntry', item.id); pm.collectionVariables.set('missionRevision', item.revision); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/devices/{{deviceId}}/missions/{{missionEntry}}/decision",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"APPROVE\",\n  \"revision\": {{missionRevision}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Hentikan jadwal",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Sukses', () => pm.response.to.be.success);",
+                  "const board = pm.response.json().data;",
+                  "const item = board && board.items.find(m => m.missionId === pm.collectionVariables.get('missionTemplate'));",
+                  "if (item) { pm.collectionVariables.set('missionEntry', item.id); pm.collectionVariables.set('missionRevision', item.revision); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/devices/{{deviceId}}/missions/{{missionTemplate}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
       "name": "10. Bersihkan",
       "description": "Hati-hati: folder ini menghapus data akun yang sedang dipakai.",
       "item": [
@@ -2233,6 +2507,18 @@
     {
       "key": "day",
       "value": "1"
+    },
+    {
+      "key": "missionEntry",
+      "value": ""
+    },
+    {
+      "key": "missionTemplate",
+      "value": ""
+    },
+    {
+      "key": "missionRevision",
+      "value": ""
     }
   ]
 }

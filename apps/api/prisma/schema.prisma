@@ -86,6 +86,7 @@ model User {
 }
 
 model ChildDevice {
+  missions Mission[]
   id                    String    @id @default(uuid())
   parentUserId          String
   deviceName            String
@@ -255,4 +256,35 @@ model ParentNotification {
 
   @@index([childDeviceId, createdAt])
   @@map("parent_notifications")
+}
+
+model Mission {
+  id            String @id @default(uuid())
+  childDeviceId String
+  title         String
+  days          Int[]
+  startDate     String
+  minutes       Int
+  archived      Boolean @default(false)
+  createdAt     DateTime @default(now())
+  device        ChildDevice @relation(fields: [childDeviceId], references: [id], onDelete: Cascade)
+  entries       MissionDay[]
+
+  @@index([childDeviceId, archived])
+  @@map("missions")
+}
+
+// One immutable reward per completed occurrence. Templates are never edited in place.
+model MissionDay {
+  id        String @id @default(uuid())
+  missionId String
+  date      String
+  status    String @default("OPEN")
+  revision  Int @default(0)
+  bonus     Int @default(0)
+  decidedAt DateTime?
+  mission   Mission @relation(fields: [missionId], references: [id], onDelete: Cascade)
+
+  @@unique([missionId, date])
+  @@map("mission_days")
 }

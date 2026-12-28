@@ -1,3 +1,5 @@
+import { MissionsController, ChildMissionsController } from './missions/missions.controller';
+import { MissionsService } from './missions/missions.service';
 import { InstalledAppsModule } from './installed-apps/installed-apps.module';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
@@ -15,6 +17,8 @@ import { SubscriptionsModule } from './subscriptions/subscriptions.module';
 import { UsersModule } from './users/users.module';
 
 @Module({
+  controllers: [MissionsController, ChildMissionsController],
+  providers: [MissionsService],
   imports: [
     // Config: baca .env, tersedia global di seluruh aplikasi
     ConfigModule.forRoot({

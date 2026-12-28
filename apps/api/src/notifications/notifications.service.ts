@@ -126,6 +126,15 @@ export class NotificationsService {
     );
   }
 
+  async notifyMission(deviceId: string) {
+    const device = await this.loadDevice(deviceId);
+    if (device) await this.sendToParent(
+      device.parentUserId, device.parent.fcmToken, 'Misi menunggu persetujuan',
+      `${device.deviceName} sudah menyelesaikan misi. Buka Misi di halaman anak.`,
+      { type: 'MISSION_SUBMITTED', deviceId },
+    );
+  }
+
   private loadDevice(deviceId: string) {
     return this.prisma.childDevice.findFirst({
       where: { id: deviceId, isActive: true },

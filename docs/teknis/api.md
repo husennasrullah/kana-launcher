@@ -93,3 +93,24 @@ Kirim `PATCH /device/commands/:commandId/ack` dengan `{"status":"EXECUTED","exec
 | Ubah profil, hapus akun | 20 per 15 menit per IP |
 
 Notifikasi aplikasi terblokir dan permintaan waktu masing-masing dibatasi sekali per 10 menit. Bila Redis mati, batas request tidak diterapkan.
+
+## Misi dan hadiah
+
+Rute baru memerlukan migrasi `20261228090000_missions`. Keduanya memakai format respons standar. `deviceId` adalah HP anak milik akun yang login. Token HP anak hanya dapat mengajukan penyelesaian untuk HP itu sendiri.
+
+| Metode dan rute | Token | Body atau hasil |
+|---|---|---|
+| GET `/devices/:deviceId/missions` | Orang tua | Daftar hari ini, jadwal dan 20 hadiah terakhir |
+| POST `/devices/:deviceId/missions` | Orang tua | `{"title":"Membaca bersama","days":[1,2,3,4,5],"minutes":5}` |
+| DELETE `/devices/:deviceId/missions/:templateId` | Orang tua | Hentikan jadwal berikutnya. Misi hari ini dan hadiah tetap tersimpan |
+| GET `/device/missions/today` | Anak | Daftar dari akun pemilik HP |
+| POST `/device/missions/:entryId/submit` | Anak | `{"revision":0}` |
+| POST `/devices/:deviceId/missions/:entryId/decision` | Orang tua | `{"revision":1,"action":"APPROVE"}` atau `RETRY` |
+
+Semua operasi mengembalikan papan misi terbaru dalam `data`. Gunakan `items[].id` dan `items[].revision` untuk pengajuan atau keputusan. Gunakan `templates[].id` untuk menghentikan jadwal. `date` memakai tanggal WIB. `history` berisi maksimal 20 hasil selesai, `stars` adalah total misi yang sudah disetujui sepanjang riwayat HP, dan `bonus` adalah jumlah menit misi yang disetujui hari ini. `timeAvailable` menandai adanya jadwal hari ini yang belum berakhir.
+
+- Gratis atau kedaluwarsa mendapat `enabled=false` dan tidak dapat menulis (403). Pemilik Premium dan Family mendapat akses. Bonus yang sudah sah hari ini tetap dihitung.
+- `title` satu baris sepanjang 1–60 karakter. `days` kosong berarti hari ini saja. Angka 0–6 berarti Minggu–Sabtu, tanpa duplikat. Maksimal lima misi sehari termasuk yang sudah diarsipkan hari ini.
+- `minutes` bernilai 0, 5, 10 atau 15. Untuk hadiah menit, minimal satu hari pilihan harus punya jadwal. Bila hari ini tanpa aturan, jam sudah berakhir atau bonus akan melewati 30 menit, anak hanya menerima bintang.
+- Status `OPEN` atau `RETRY` bisa diajukan menjadi `PENDING`. Hanya `PENDING` bisa dikembalikan untuk mencoba lagi. Orang tua dapat menyetujui langsung hingga `DONE`. Pengiriman ulang dengan revisi dan aksi identik tidak menambah hadiah. Revisi yang bertentangan menghasilkan 409. HP yang bukan milik pengguna atau misi di luar hari ini menghasilkan 404.
+- Hari berganti pada 00.00 WIB. Misi lama tidak dapat disetujui lagi. Launcher mengambil total bonus hari ini saat pemeriksaan berkala dan menggabungkannya dengan tambahan manual. Angka persetujuan di API belum menjamin HP yang sedang offline telah menerima bonus. Gunakan APK terbaru di kedua sisi.

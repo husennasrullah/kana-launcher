@@ -13,6 +13,7 @@ describe('Parent usage summary', () => {
     const prisma = {
       $queryRaw: jest.fn().mockResolvedValue([{ day: '2026-12-23', packageName: 'example.reader', seconds: 60 }]),
       remoteCommand: { findMany },
+      missionDay: { aggregate: jest.fn().mockResolvedValue({ _sum: { bonus: 5 } }) },
       whitelistedApp: { findMany: jest.fn().mockResolvedValue([]) },
       appIcon: { findMany: jest.fn().mockResolvedValue([{ packageName: 'example.reader', data: 'icon' }]) },
     };
@@ -32,7 +33,7 @@ describe('Parent usage summary', () => {
       },
       select: { payload: true },
     });
-    expect(report.extraMinutesToday).toBe(315);
+    expect(report.extraMinutesToday).toBe(320);
     expect(report.icons).toEqual({ 'example.reader': 'icon' });
   });
 });

@@ -74,10 +74,14 @@ export class UsageStatsService {
       },
       select: { payload: true },
     });
+    const missions = await this.prisma.missionDay.aggregate({
+      where: { mission: { childDeviceId: deviceId }, date: toLocalDateString(at), status: 'DONE' },
+      _sum: { bonus: true },
+    });
     return commands.reduce((sum, command) => {
       const parsed = validateCommandPayload(CommandType.EXTEND_TIME, command.payload);
       return parsed.ok ? sum + Number(parsed.payload?.minutes) : sum;
-    }, 0);
+    }, missions._sum.bonus ?? 0);
   }
 
   /** Jika total pemakaian hari ini sudah mencapai batas, beri tahu orang tua (sekali per hari). */
