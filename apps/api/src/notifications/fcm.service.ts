@@ -28,7 +28,7 @@ export class FcmService {
    * sebagai hasil, karena command sudah tersimpan dan bisa diambil lewat polling.
    */
   async sendData(token: string, data: Record<string, string>): Promise<FcmSendResult> {
-    return this.send({ token, data, android: { priority: 'high' } });
+    return this.send({ token, data, android: { priority: 'high', ttl: 24 * 60 * 60 * 1000 } });
   }
 
   /** Kirim notifikasi tampilan ke device orang tua. */

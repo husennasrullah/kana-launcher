@@ -44,6 +44,7 @@ export class UsageStatsService {
       const at = new Date(event.timestamp);
       return {
         childDeviceId: deviceId,
+        eventId: event.eventId,
         packageName: event.packageName,
         durationSeconds: event.durationSeconds,
         eventType: event.eventType,
@@ -51,7 +52,7 @@ export class UsageStatsService {
       };
     });
 
-    await this.prisma.usageEvent.createMany({ data });
+    await this.prisma.usageEvent.createMany({ data, skipDuplicates: true });
     await this.devices.touchLastSeen(deviceId);
 
     // Notifikasi gagal tidak boleh membuat sync gagal (event sudah tersimpan)

@@ -55,13 +55,23 @@ Auth: **–** tanpa token, **Ortu** access token orang tua, **Anak** device toke
 | POST | `/devices/:deviceId/commands` | Ortu | Kirim perintah, Premium atau Family |
 | GET | `/devices/:deviceId/commands` | Ortu | 20 perintah terakhir |
 | GET | `/device/commands/pending` | Anak | Perintah yang belum dijalankan |
-| PATCH | `/device/commands/:commandId/ack` | Anak | Tandai sudah dijalankan |
+| PATCH | `/device/commands/:commandId/ack` | Anak | Laporkan hasil perintah |
 | POST | `/device/blocked-attempt` | Anak | Lapor percobaan membuka aplikasi terblokir |
 | POST | `/device/request-time` | Anak | Minta tambahan waktu |
 | GET | `/subscription/prices` | – | Harga 30 hari |
 | GET | `/subscription` | Ortu | Paket aktif dan harga |
 | POST | `/subscription/create` | Ortu | Buat pembayaran, 409 bila `expectedPrice` berbeda |
 | POST | `/subscription/webhook` | Signature | Dipanggil SumoPod |
+
+## Pengiriman ulang laporan
+
+Setiap item `events` di `POST /usage` dapat menyertakan `eventId` berupa waktu kejadian dalam milidetik dan ID lokal Room yang dipisahkan titik dua, misalnya `1798000000000:123`. Pertahankan ID saat mencoba ulang. API menyimpan satu baris per pasangan HP dan ID. Nilai `accepted` mencakup kiriman ulang yang sudah tersimpan agar HP bisa menandainya selesai. Aplikasi lama tanpa ID tetap diterima dan belum terlindung dari duplikasi.
+
+## Konfirmasi perintah
+
+Respons perintah memuat `sequence` yang meningkat sesuai urutan pembuatan. Polling mengembalikan perintah berusia kurang dari 24 jam. Untuk kunci dan buka kunci, HP mengabaikan urutan yang lebih lama dari perintah kunci atau buka kunci terakhir yang diterapkan.
+
+Kirim `PATCH /device/commands/:commandId/ack` dengan `{"status":"EXECUTED","executedAt":"2026-12-23T16:59:59Z"}` saat berhasil. Gunakan waktu eksekusi pertama dalam UTC meski konfirmasi diulang setelah tengah malam WIB. Waktu di masa depan dibatasi ke waktu penerimaan. Kirim `{"status":"FAILED"}` jika perintah ditolak. Konfirmasi ulang tidak mengubah hasil akhir. Permintaan lama tanpa body tetap dianggap berhasil pada waktu penerimaan.
 
 ## Payload perintah
 

@@ -4,6 +4,7 @@
 
 | Dokumen | Isi |
 |---|---|
+| [Staging backend](panduan/deployment-staging.md) | VPS yang sudah ada, GitHub Actions, Firebase staging, SumoPod Sandbox, rollback |
 | [Deployment](panduan/deployment.md) | Setup VPS, GitHub Actions, SSL, backup |
 | [Firebase](panduan/firebase.md) | Konfigurasi dan uji push notification |
 | [Harga paket](panduan/harga-paket.md) | Mengubah harga lewat SQL |

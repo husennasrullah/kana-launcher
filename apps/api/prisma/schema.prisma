@@ -92,7 +92,7 @@ model ChildDevice {
   fcmToken              String?
   installedApps         Json?
   installedAppsSyncedAt DateTime?
-  pinHash               String?
+  pinHash               String? @ignore // Legacy, PIN hanya dikelola di HP anak
   isActive              Boolean   @default(true)
   lastSeenAt            DateTime?
   createdAt             DateTime  @default(now())
@@ -168,6 +168,7 @@ model ScreenTimeRule {
 }
 
 model UsageEvent {
+  eventId         String?
   id              String         @id @default(uuid())
   childDeviceId   String
   packageName     String
@@ -180,10 +181,12 @@ model UsageEvent {
 
   @@index([childDeviceId, createdAt])
   @@index([childDeviceId, packageName, createdAt])
+  @@unique([childDeviceId, eventId])
   @@map("usage_events")
 }
 
 model RemoteCommand {
+  sequence      Int           @unique @default(autoincrement())
   id            String        @id @default(uuid())
   childDeviceId String
   commandType   CommandType

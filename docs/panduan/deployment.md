@@ -1,4 +1,6 @@
-# Deployment ke VPS
+# Deployment produksi ke VPS
+
+Untuk branch `staging`, ikuti [panduan staging](deployment-staging.md). Staging punya workflow dan file Compose sendiri.
 
 Belum pernah dijalankan ke production. Langkah di bawah berasal dari skrip dan workflow di repo, jadi uji dulu di server percobaan.
 

@@ -47,13 +47,15 @@ Batas jumlah HP diperiksa saat kode dipakai, bukan saat dibuat. PIN di-hash deng
 | Perintah jarak jauh | FCM | Polling ±30 detik |
 | Daftar aplikasi terpasang | Saat aplikasi dipasang, dihapus, atau launcher dibuka | WorkManager 15 menit |
 
-API belum menerima ID event dari HP. Bila data tersimpan tetapi responsnya hilang, event yang sama bisa terkirim dua kali.
+Kana Launcher membentuk `eventId` dari waktu kejadian dan ID lokal Room. PostgreSQL mencegah duplikasi per HP saat pengiriman diulang dengan ID yang sama.
 
 ## Perintah jarak jauh
 
 `PENDING` (tersimpan) → `DELIVERED` (diterima Firebase) → `EXECUTED` (dikonfirmasi HP anak). Hanya `EXECUTED` yang berarti sudah dijalankan.
 
-Data FCM berisi `commandType`, `commandId`, `payload` (JSON dalam bentuk string), dan `timestamp`. FCM dan polling memakai klaim yang sama, jadi satu perintah tidak dijalankan dua kali.
+FCM membawa `deviceId`, `sequence`, `commandType`, `commandId`, `payload` (string JSON), dan `timestamp`. Batas usia perintah 24 jam. FCM dan polling berbagi 100 hasil terakhir di DataStore. Konfirmasi ulang memakai waktu eksekusi pertama. Nomor urut kunci atau buka kunci terakhir disimpan terpisah agar perintah lama tidak menimpa keadaan terbaru. Perintah yang ditolak HP dilaporkan sebagai `FAILED`.
+
+Urutan pembaruan untuk instalasi lama adalah Kana Parent yang mengenali `FAILED`, migrasi database, API, lalu Kana Launcher yang membutuhkan `sequence`.
 
 ## Langganan
 
@@ -81,4 +83,4 @@ Sumber kebenarannya `apps/api/prisma/schema.prisma`.
 | `PairingCode` | Kode penghubung |
 | `RemovedDevice` | ID HP yang terhapus bersama akun orang tuanya |
 
-`ChildDevice.pinHash` tidak dipakai. `SubscriptionGuard` dan `@RequireTier()` tersedia, tetapi belum dipasang di endpoint mana pun. Batas paket diperiksa di masing-masing service.
+Prisma mengabaikan kolom lama `ChildDevice.pinHash`. PIN tetap dikelola di HP anak. Batas paket diperiksa di masing-masing service.

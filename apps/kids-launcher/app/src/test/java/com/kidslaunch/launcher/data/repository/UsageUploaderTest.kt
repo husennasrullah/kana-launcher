@@ -56,6 +56,20 @@ class UsageUploaderTest {
         assertEquals(3, calls)
     }
 
+    @Test fun retrySendsSameDistinctEventIds() = runBlocking {
+        val queue = Queue(2)
+        val batches = mutableListOf<List<String>>()
+        val uploader = UsageUploader(queue) { request ->
+            batches.add(request.events.map { it.eventId })
+            if (batches.size == 1) throw IOException("ACK lost")
+            accepted(2)
+        }
+        assertTrue(runCatching { uploader.upload() }.isFailure)
+        assertEquals(2, uploader.upload())
+        assertEquals(2, batches.first().distinct().size)
+        assertEquals(batches.first(), batches.last())
+    }
+
     @Test fun incompleteAcknowledgementKeepsData() = runBlocking {
         val queue = Queue(2)
         val uploader = UsageUploader(queue) { accepted(1) }

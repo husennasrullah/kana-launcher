@@ -55,6 +55,7 @@ data class ScreenTimeRuleDto(
 // ---- Usage ----
 
 data class UsageEventRequest(
+    val eventId: String,
     val packageName: String,
     val durationSeconds: Int,
     val eventType: UsageEventType,
@@ -68,7 +69,10 @@ data class SyncUsageResponse(val accepted: Int)
 
 // ---- Commands ----
 
+data class CommandAck(val status: CommandStatus, val executedAt: String? = null)
+
 data class RemoteCommandDto(
+    val sequence: Int = 0,
     val id: String,
     val commandType: CommandType,
     /** SEND_MESSAGE {message}, EXTEND_TIME {minutes}, BLOCK_APP {packageName}; null untuk LOCK_NOW/UNLOCK */

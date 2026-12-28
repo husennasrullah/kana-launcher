@@ -31,7 +31,8 @@ object CommandInterpreter {
             val message = payload.string("message")?.trim().orEmpty()
             when {
                 message.isEmpty() -> CommandEffect.Invalid("message kosong")
-                else -> CommandEffect.ShowMessage(message.take(MAX_MESSAGE))
+                message.length > MAX_MESSAGE -> CommandEffect.Invalid("message terlalu panjang")
+                else -> CommandEffect.ShowMessage(message)
             }
         }
         CommandType.EXTEND_TIME -> {
@@ -44,7 +45,9 @@ object CommandInterpreter {
         }
         CommandType.BLOCK_APP -> {
             val pkg = payload.string("packageName")
-            if (pkg.isNullOrBlank()) CommandEffect.Invalid("packageName kosong") else CommandEffect.BlockApp(pkg)
+            if (pkg == null || pkg.length > 255 || !pkg.matches(Regex("[a-zA-Z][a-zA-Z0-9_]*([.][a-zA-Z][a-zA-Z0-9_]*)+"))) {
+                CommandEffect.Invalid("packageName tidak valid")
+            } else CommandEffect.BlockApp(pkg)
         }
     }
 

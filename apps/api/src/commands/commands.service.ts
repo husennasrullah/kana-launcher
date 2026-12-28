@@ -6,6 +6,7 @@ import { PrismaService } from '../common/prisma/prisma.service';
 import { DevicesService } from '../devices/devices.service';
 import { FcmService } from '../notifications/fcm.service';
 import { validateCommandPayload } from './command-payload';
+import { AckCommandDto } from './dto/ack-command.dto';
 import { CreateCommandDto } from './dto/create-command.dto';
 
 /** Command lebih tua dari ini tidak lagi ditawarkan ke device (mis. LOCK_NOW kemarin). */
@@ -14,6 +15,7 @@ const PENDING_LIMIT = 50;
 const HISTORY_LIMIT = 20;
 
 const COMMAND_SELECT = {
+  sequence: true,
   id: true,
   commandType: true,
   payload: true,
@@ -65,6 +67,8 @@ export class CommandsService {
     const result = await this.fcm.sendData(device.fcmToken, {
       commandType: command.commandType,
       commandId: command.id,
+      deviceId,
+      sequence: String(command.sequence),
       payload: JSON.stringify(validated.payload ?? {}),
       timestamp: command.createdAt.toISOString(),
     });
@@ -96,7 +100,7 @@ export class CommandsService {
     return this.prisma.remoteCommand.findMany({
       where: { childDeviceId: deviceId },
       select: COMMAND_SELECT,
-      orderBy: { createdAt: 'desc' },
+      orderBy: { sequence: 'desc' },
       take: HISTORY_LIMIT,
     });
   }
@@ -107,23 +111,28 @@ export class CommandsService {
       where: {
         childDeviceId: deviceId,
         status: { in: [CommandStatus.PENDING, CommandStatus.DELIVERED] },
-        createdAt: { gte: new Date(Date.now() - COMMAND_MAX_AGE_MS) },
+        createdAt: { gt: new Date(Date.now() - COMMAND_MAX_AGE_MS) },
       },
       select: COMMAND_SELECT,
-      orderBy: { createdAt: 'asc' },
+      orderBy: { sequence: 'asc' },
       take: PENDING_LIMIT,
     });
   }
 
   /** Idempotent: ack ulang pada command yang sudah EXECUTED tetap sukses. */
-  async acknowledgeCommand(deviceId: string, commandId: string): Promise<void> {
+  async acknowledgeCommand(deviceId: string, commandId: string, ack: AckCommandDto = {}): Promise<void> {
+    const now = new Date();
+    const reported = ack.executedAt ? new Date(ack.executedAt) : now;
+    const executedAt = reported > now ? now : reported;
     const result = await this.prisma.remoteCommand.updateMany({
       where: {
         id: commandId,
         childDeviceId: deviceId,
         status: { in: [CommandStatus.PENDING, CommandStatus.DELIVERED] },
       },
-      data: { status: CommandStatus.EXECUTED, executedAt: new Date() },
+      data: ack.status === 'FAILED'
+        ? { status: CommandStatus.FAILED, executedAt: null }
+        : { status: CommandStatus.EXECUTED, executedAt },
     });
 
     if (result.count === 0) {

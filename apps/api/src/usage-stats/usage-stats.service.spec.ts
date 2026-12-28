@@ -36,3 +36,18 @@ describe('Parent usage summary', () => {
     expect(report.icons).toEqual({ 'example.reader': 'icon' });
   });
 });
+
+it('confirms a retry even when all usage events were already stored', async () => {
+  const createMany = jest.fn().mockResolvedValue({ count: 0 });
+  const prisma = { usageEvent: { createMany }, screenTimeRule: { findUnique: jest.fn() } };
+  const service = new UsageStatsService(prisma as never, { touchLastSeen: jest.fn() } as never, {} as never);
+  const result = await service.syncUsage('child', { events: [{
+    eventId: '100:1', packageName: 'example.reader', durationSeconds: 5,
+    eventType: 'APP_CLOSE', timestamp: '2025-01-01T00:00:00Z',
+  }] });
+  expect(createMany).toHaveBeenCalledWith({
+    data: [expect.objectContaining({ childDeviceId: 'child', eventId: '100:1' })],
+    skipDuplicates: true,
+  });
+  expect(result.accepted).toBe(1);
+});

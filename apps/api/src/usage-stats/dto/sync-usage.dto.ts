@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
@@ -6,6 +6,7 @@ import {
   IsArray,
   IsEnum,
   IsInt,
+  IsOptional,
   IsISO8601,
   Matches,
   Max,
@@ -20,6 +21,11 @@ import { ANDROID_PACKAGE_REGEX } from '../../whitelist/dto/add-app.dto';
 export const MAX_EVENTS_PER_SYNC = 500;
 
 export class UsageEventItemDto {
+  @ApiPropertyOptional({ example: '1798000000000:123' })
+  @IsOptional()
+  @Matches(/^-?\d{1,19}:\d{1,19}$/)
+  eventId?: string;
+
   @ApiProperty({ example: 'com.google.android.youtube' })
   @MaxLength(255)
   @Matches(ANDROID_PACKAGE_REGEX, { message: 'packageName tidak valid' })

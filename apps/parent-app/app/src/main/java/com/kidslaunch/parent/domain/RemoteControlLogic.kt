@@ -21,10 +21,13 @@ fun canRemoteControl(tier: SubscriptionTier?): Boolean = tier == null || tier !=
 fun statusLabel(status: CommandStatus): String = when (status) {
     CommandStatus.PENDING -> "Menunggu HP anak"
     CommandStatus.DELIVERED -> "Terkirim, menunggu dijalankan"
+    CommandStatus.FAILED -> "Tidak dijalankan"
     CommandStatus.EXECUTED -> "Sudah dijalankan"
 }
 
-fun commandLabel(c: RemoteCommandDto): String = when (c.commandType) {
+fun commandLabel(c: RemoteCommandDto): String = runCatching { label(c) }.getOrDefault("Perintah tidak valid")
+
+private fun label(c: RemoteCommandDto): String = when (c.commandType) {
     CommandType.LOCK_NOW -> "Kunci HP"
     CommandType.UNLOCK -> "Buka kunci"
     CommandType.SEND_MESSAGE -> "Pesan: ${c.payload?.get("message")?.asString.orEmpty()}"
@@ -33,4 +36,4 @@ fun commandLabel(c: RemoteCommandDto): String = when (c.commandType) {
 }
 
 /** True bila masih ada command yang belum di-ack sehingga perlu terus dipoll. */
-fun hasUnfinished(commands: List<RemoteCommandDto>): Boolean = commands.any { it.status != CommandStatus.EXECUTED }
+fun hasUnfinished(commands: List<RemoteCommandDto>): Boolean = commands.any { !it.status.finished }

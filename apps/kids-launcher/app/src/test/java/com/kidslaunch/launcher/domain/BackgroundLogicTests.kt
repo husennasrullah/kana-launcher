@@ -117,10 +117,10 @@ class CommandInterpreterTest {
     }
 
     @Test
-    fun sendMessage_isTruncatedTo200() {
+    fun sendMessage_rejectsOversizedPayload() {
         val long = "x".repeat(500)
         val effect = CommandInterpreter.interpret(CommandType.SEND_MESSAGE, json("""{"message":"$long"}"""))
-        assertEquals(200, (effect as CommandEffect.ShowMessage).message.length)
+        assertTrue(effect is CommandEffect.Invalid)
     }
 
     @Test

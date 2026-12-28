@@ -1,0 +1,86 @@
+name: Kana API staging
+
+on:
+  push:
+    branches: [staging]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kana-api-staging
+  cancel-in-progress: false
+
+jobs:
+  test:
+    if: github.ref == 'refs/heads/staging'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apps/api/package-lock.json
+      - run: npm ci
+      - run: npx --no-install prisma generate
+      - run: npx --no-install tsc --noEmit -p tsconfig.json
+      - run: npm run lint
+      - run: npm test -- --runInBand
+
+  deploy:
+    needs: test
+    environment: staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      RELEASE: ${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build staging image
+        run: |
+          docker build --target staging -f deploy/staging/Dockerfile -t "kana-staging-api:$RELEASE" apps/api
+          docker save "kana-staging-api:$RELEASE" | gzip -1 > "$RUNNER_TEMP/api.tar.gz"
+      - name: Verify migrations and API on the runner
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP"
+          bash "$GITHUB_WORKSPACE/deploy/staging/init-env.sh" test.example.invalid
+          sudo install -d /opt/kana-staging
+          sudo touch /opt/kana-staging/firebase-admin.json
+          docker network create kana-staging-edge
+          dc=(docker compose -p kana-ci --env-file "$PWD/.env" -f "$GITHUB_WORKSPACE/deploy/staging/compose.yaml")
+          "${dc[@]}" up -d --wait --wait-timeout 120 postgres redis
+          "${dc[@]}" run --rm --no-deps -T api ./node_modules/.bin/prisma migrate deploy
+          "${dc[@]}" up -d --no-deps --wait --wait-timeout 120 api
+          curl -fsS http://127.0.0.1:13999/health
+          curl -fsS http://127.0.0.1:13999/subscription/prices > /dev/null
+      - name: Deploy over SSH
+        shell: bash
+        env:
+          HOST: ${{ secrets.STAGING_HOST }}
+          DEPLOY_USER: ${{ secrets.STAGING_USER }}
+          PORT: ${{ secrets.STAGING_PORT || '22' }}
+          KEY: ${{ secrets.STAGING_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.STAGING_KNOWN_HOSTS }}
+        run: |
+          umask 077
+          : "${HOST:?}" "${DEPLOY_USER:?}" "${KEY:?}" "${KNOWN_HOSTS:?}"
+          keyfile="$RUNNER_TEMP/staging-key"
+          trap 'rm -f "$keyfile"' EXIT
+          printf '%s\n' "$KEY" > "$keyfile"
+          printf '%s\n' "$KNOWN_HOSTS" > "$RUNNER_TEMP/known_hosts"
+          unset KEY KNOWN_HOSTS
+          ssh_cmd=(ssh -i "$keyfile" -p "$PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes
+            -o "UserKnownHostsFile=$RUNNER_TEMP/known_hosts" "$DEPLOY_USER@$HOST")
+          dir="/opt/kana-staging/releases/$RELEASE"
+          tar -C deploy/staging -cf - compose.yaml deploy.sh |
+            "${ssh_cmd[@]}" "mkdir -p '$dir' && tar -xf - -C '$dir'"
+          "${ssh_cmd[@]}" 'docker load' < "$RUNNER_TEMP/api.tar.gz"
+          "${ssh_cmd[@]}" "bash '$dir/deploy.sh' '$RELEASE'"

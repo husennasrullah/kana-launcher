@@ -57,7 +57,10 @@ class KidsFcmService : FirebaseMessagingService() {
         val result = runBlocking {
             withTimeoutOrNull(3_000L) {
                 if (!settings.isPaired.first()) return@withTimeoutOrNull Result.success(Unit)
-                repository.executeCommand(commandId, type, payload)
+                if (settings.deviceId.first() != message.data["deviceId"]) return@withTimeoutOrNull Result.success(Unit)
+                val sequence = message.data["sequence"]?.toIntOrNull() ?: return@withTimeoutOrNull null
+                val createdAt = message.data["timestamp"] ?: return@withTimeoutOrNull null
+                repository.executeCommand(commandId, type, payload, sequence, createdAt)
             }
         }
         if (result?.isSuccess != true) Log.w(TAG, "Perintah $type belum terkonfirmasi, menunggu polling")

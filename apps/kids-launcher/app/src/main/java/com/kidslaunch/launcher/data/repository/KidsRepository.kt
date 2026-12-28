@@ -198,15 +198,15 @@ class KidsRepository @Inject constructor(
 
     // ---- Remote command ----
 
-    /**
-     * Eksekusi satu command lalu ack. Idempotent di sisi server (ack ulang tetap sukses), jadi aman
-     * dipanggil dari FCM maupun polling untuk command yang sama. Command berlebih dengan payload rusak
-     * tetap di-ack supaya tidak diambil ulang selamanya.
-     */
-    suspend fun executeCommand(id: String, type: CommandType, payload: JsonObject?): Result<Unit> = safeCall {
-        settings.applyCommand(id, CommandInterpreter.interpret(type, payload), ZonedDateTime.now(WIB).toLocalDate().toString())
-        // Ack selalu dicoba, juga untuk command yang sudah ditangani (idempotent di server)
-        api.ackCommand(id)
+    suspend fun executeCommand(
+        id: String, type: CommandType, payload: JsonObject?, sequence: Int, createdAt: String,
+    ): Result<Unit> = safeCall {
+        val now = ZonedDateTime.now(WIB)
+        val receipt = settings.applyCommand(
+            id, CommandInterpreter.interpret(type, payload), now.toLocalDate().toString(),
+            sequence, java.time.Instant.parse(createdAt).toEpochMilli(), now.toInstant().toEpochMilli(),
+        )
+        api.ackCommand(id, receipt)
         Unit
     }.also { handleAuthFailure(it) }
 
@@ -215,7 +215,7 @@ class KidsRepository @Inject constructor(
         val pending: List<RemoteCommandDto> = api.getPendingCommands().data.orEmpty()
         var executed = 0
         for (cmd in pending) {
-            if (executeCommand(cmd.id, cmd.commandType, cmd.payload).isSuccess) executed++
+            if (executeCommand(cmd.id, cmd.commandType, cmd.payload, cmd.sequence, cmd.createdAt).isSuccess) executed++
         }
         executed
     }.also { handleAuthFailure(it) }

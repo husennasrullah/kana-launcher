@@ -1,8 +1,9 @@
-import { Controller, Get, HttpCode, HttpStatus, Param, Patch, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, Patch, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { DeviceAuthGuard } from '../common/guards/device-auth.guard';
 import { DeviceUser } from '../devices/devices.types';
+import { AckCommandDto } from './dto/ack-command.dto';
 import { CommandsService } from './commands.service';
 
 /** Endpoint untuk Kana Launcher (device token). */
@@ -21,9 +22,9 @@ export class DeviceCommandsController {
 
   @Patch(':commandId/ack')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Kana Launcher: tandai command sudah dieksekusi' })
-  async ack(@CurrentUser() device: DeviceUser, @Param('commandId') commandId: string) {
-    await this.commands.acknowledgeCommand(device.deviceId, commandId);
+  @ApiOperation({ summary: 'Kana Launcher: laporkan hasil perintah' })
+  async ack(@CurrentUser() device: DeviceUser, @Param('commandId') commandId: string, @Body() ack: AckCommandDto) {
+    await this.commands.acknowledgeCommand(device.deviceId, commandId, ack);
     return null;
   }
 }

@@ -8,11 +8,35 @@ import com.kidslaunch.launcher.domain.CommandEffect
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import com.kidslaunch.shared.CommandStatus
 
 class CommandReceiptTest {
     private val prefs = mutablePreferencesOf()
     private fun apply(id: String, effect: CommandEffect, day: String = "2026-12-23") =
-        ChildSettingsDataStore.applyCommandOnce(prefs, id, effect, day)
+        ChildSettingsDataStore.applyCommandOnce(prefs, id, effect, day, id.first().code, 1L, 2L)
+
+    @Test fun oldUnlockAndInvalidPayloadFailEvenOnRetry() {
+        apply("b", CommandEffect.Lock)
+        repeat(2) {
+            assertEquals(CommandStatus.FAILED, apply("a", CommandEffect.Unlock).status)
+            assertEquals(CommandStatus.FAILED, apply("c", CommandEffect.Invalid("invalid")).status)
+        }
+        assertEquals(true, prefs[booleanPreferencesKey("remote_locked")])
+    }
+
+    @Test fun expiredLockDoesNotChangeState() {
+        val result = ChildSettingsDataStore.applyCommandOnce(prefs, "a", CommandEffect.Lock, "2026-12-23", 1, 1, 86_400_001)
+        assertEquals(CommandStatus.FAILED, result.status)
+        assertNull(prefs[booleanPreferencesKey("remote_locked")])
+    }
+
+    @Test fun retryAfterMidnightUsesOriginalTime() {
+        val before = java.time.Instant.parse("2026-12-23T16:59:59Z").toEpochMilli()
+        val effect = CommandEffect.ExtendTime(15)
+        ChildSettingsDataStore.applyCommandOnce(prefs, "a", effect, "2026-12-23", 1, before, before)
+        val retry = ChildSettingsDataStore.applyCommandOnce(prefs, "a", effect, "2026-12-24", 1, before, before + 2000)
+        assertEquals("2026-12-23T16:59:59Z", retry.executedAt)
+    }
 
     @Test fun retryDoesNotAddTimeTwice() {
         val extra = intPreferencesKey("extra_minutes")

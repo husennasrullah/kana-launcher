@@ -10,7 +10,6 @@ import com.kidslaunch.parent.data.repository.SubscriptionRepository
 import com.kidslaunch.parent.data.repository.UserFacingException
 import com.kidslaunch.parent.domain.canRemoteControl
 import com.kidslaunch.parent.ui.navigation.Screen
-import com.kidslaunch.shared.CommandStatus
 import com.kidslaunch.shared.CommandType
 import com.kidslaunch.shared.SubscriptionTier
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -85,11 +84,11 @@ class RemoteControlViewModel @Inject constructor(
     private suspend fun checkAcknowledgement(id: String) {
         for (wait in listOf(600L, 1_200L)) {
             delay(wait)
-            if (_state.value.history.none { it.id == id && it.status != CommandStatus.EXECUTED }) return
-            val executed = commands.history(deviceId).getOrNull()
-                ?.find { it.id == id && it.status == CommandStatus.EXECUTED } ?: continue
+            if (_state.value.history.none { it.id == id && !it.status.finished }) return
+            val completed = commands.history(deviceId).getOrNull()
+                ?.find { it.id == id && it.status.finished } ?: continue
             _state.update { state ->
-                state.copy(history = state.history.map { if (it.id == id) executed else it })
+                state.copy(history = state.history.map { if (it.id == id) completed else it })
             }
             return
         }
@@ -103,11 +102,11 @@ class RemoteControlViewModel @Inject constructor(
                 onSuccess = { cmd ->
                     // "Terkirim" ≠ "dijalankan": status akhir hanya dari ack HP anak
                     _state.update { state ->
-                        val known = state.history.find { it.id == cmd.id && it.status == CommandStatus.EXECUTED }
+                        val known = state.history.find { it.id == cmd.id && it.status.finished }
                         state.copy(sending = null, info = successInfo,
                             history = listOf(known ?: cmd) + state.history.filterNot { it.id == cmd.id })
                     }
-                    if (cmd.status != CommandStatus.EXECUTED) checkAcknowledgement(cmd.id)
+                    if (!cmd.status.finished) checkAcknowledgement(cmd.id)
                 },
                 onFailure = { e ->
                     val limit = (e as? UserFacingException)?.isTierLimit == true

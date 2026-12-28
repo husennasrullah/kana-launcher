@@ -12,6 +12,9 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.kidslaunch.launcher.data.remote.dto.CommandAck
+import com.kidslaunch.shared.CommandStatus
+import java.time.Instant
 import com.kidslaunch.launcher.domain.CommandEffect
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
@@ -141,8 +144,12 @@ class ChildSettingsDataStore @Inject constructor(
     }
 
     /** Commit the effect and its receipt together, including when FCM races polling. */
-    suspend fun applyCommand(id: String, effect: CommandEffect, dateWib: String) {
-        store.edit { applyCommandOnce(it, id, effect, dateWib) }
+    suspend fun applyCommand(
+        id: String, effect: CommandEffect, dateWib: String, sequence: Int, created: Long, now: Long,
+    ): CommandAck {
+        lateinit var receipt: CommandAck
+        store.edit { receipt = applyCommandOnce(it, id, effect, dateWib, sequence, created, now) }
+        return receipt
     }
 
     /** Buang paket yang sudah tidak ada di whitelist server supaya daftar tidak menumpuk selamanya. */
@@ -164,9 +171,27 @@ class ChildSettingsDataStore @Inject constructor(
     }
 
     internal companion object {
-        internal fun applyCommandOnce(prefs: MutablePreferences, id: String, effect: CommandEffect, dateWib: String) {
-            val ids = prefs[KEY_HANDLED_COMMANDS].orEmpty().split(',').filter { it.isNotEmpty() }
-            if (id in ids) return
+        private val lastLockSequence = intPreferencesKey("last_lock_sequence")
+        private const val DAY_MS = 86_400_000L
+
+        // Legacy entries contain only the ID. New ones preserve the first result across ACK retries.
+        internal fun applyCommandOnce(
+            prefs: MutablePreferences, id: String, effect: CommandEffect, dateWib: String,
+            sequence: Int, created: Long, now: Long,
+        ): CommandAck {
+            val receipts = prefs[KEY_HANDLED_COMMANDS].orEmpty().split(',').filter { it.isNotEmpty() }
+            receipts.find { it.substringBefore(':') == id }?.let {
+                val time = it.substringAfter(':', "").toLongOrNull()
+                return if (time == 0L) CommandAck(CommandStatus.FAILED)
+                else CommandAck(CommandStatus.EXECUTED, time?.let { ms -> Instant.ofEpochMilli(ms).toString() })
+            }
+            val changesLock = effect == CommandEffect.Lock || effect == CommandEffect.Unlock
+            val stale = changesLock && sequence <= (prefs[lastLockSequence] ?: 0)
+            val failed = stale || sequence <= 0 || now - created >= DAY_MS || effect is CommandEffect.Invalid
+            val entry = "$id:${if (failed) 0L else now}"
+            prefs[KEY_HANDLED_COMMANDS] = (receipts + entry).takeLast(HANDLED_LIMIT).joinToString(",")
+            if (failed) return CommandAck(CommandStatus.FAILED)
+            if (changesLock) prefs[lastLockSequence] = sequence
             when (effect) {
                 CommandEffect.Lock -> prefs[KEY_REMOTE_LOCKED] = true
                 CommandEffect.Unlock -> prefs[KEY_REMOTE_LOCKED] = false
@@ -179,7 +204,7 @@ class ChildSettingsDataStore @Inject constructor(
                 is CommandEffect.BlockApp -> prefs[KEY_BLOCKED] = prefs[KEY_BLOCKED].orEmpty() + effect.packageName
                 is CommandEffect.Invalid -> Unit
             }
-            prefs[KEY_HANDLED_COMMANDS] = (ids + id).takeLast(HANDLED_LIMIT).joinToString(",")
+            return CommandAck(CommandStatus.EXECUTED, Instant.ofEpochMilli(now).toString())
         }
 
         private val KEY_DEVICE_ID = stringPreferencesKey("device_id")

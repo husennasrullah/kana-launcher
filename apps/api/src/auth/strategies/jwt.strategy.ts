@@ -21,8 +21,7 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
 
   /**
    * Dipanggil setelah signature + expiry valid.
-   * User dimuat dari DB agar subscriptionTier selalu terbaru
-   * (penting untuk SubscriptionGuard di sub-task berikutnya).
+   * User dimuat dari DB agar subscriptionTier selalu terbaru.
    */
   async validate(payload: JwtPayload): Promise<AuthUser> {
     const user = await this.prisma.user.findUnique({

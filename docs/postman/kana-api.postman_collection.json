@@ -748,7 +748,7 @@
                 "usage"
               ]
             },
-            "description": "1-500 event. Hanya `APP_CLOSE` yang dihitung ke laporan.",
+            "description": "Pakai eventId yang sama untuk mencoba pengiriman ulang. Ganti eventId untuk sesi baru.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -761,7 +761,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"events\": [\n    {\n      \"packageName\": \"com.google.android.calculator\",\n      \"durationSeconds\": 300,\n      \"eventType\": \"APP_CLOSE\",\n      \"timestamp\": \"{{$isoTimestamp}}\"\n    }\n  ]\n}",
+              "raw": "{\n  \"events\": [\n    {\n      \"packageName\": \"com.google.android.calculator\",\n      \"durationSeconds\": 300,\n      \"eventType\": \"APP_CLOSE\",\n      \"timestamp\": \"{{$isoTimestamp}}\",\n      \"eventId\": \"1798000000000:123\"\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1832,7 +1832,7 @@
           "response": []
         },
         {
-          "name": "HP anak: tandai dijalankan",
+          "name": "HP anak: laporkan hasil perintah",
           "event": [
             {
               "listen": "test",
@@ -1859,7 +1859,7 @@
                 "ack"
               ]
             },
-            "description": "Memakai perintah terakhir yang dikirim.",
+            "description": "Gunakan waktu eksekusi pertama saat mengulang konfirmasi. Untuk perintah yang ditolak, kirim {\"status\":\"FAILED\"}.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -1869,6 +1869,15 @@
                   "type": "string"
                 }
               ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"EXECUTED\",\n  \"executedAt\": \"{{$isoTimestamp}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
           "response": []

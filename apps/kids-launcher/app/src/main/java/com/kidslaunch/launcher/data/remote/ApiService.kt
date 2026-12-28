@@ -4,6 +4,7 @@ import com.kidslaunch.launcher.data.remote.dto.ApiResponse
 import com.kidslaunch.launcher.data.remote.dto.BlockedAttemptRequest
 import com.kidslaunch.launcher.data.remote.dto.PairRequest
 import com.kidslaunch.launcher.data.remote.dto.PairResponse
+import com.kidslaunch.launcher.data.remote.dto.CommandAck
 import com.kidslaunch.launcher.data.remote.dto.RemoteCommandDto
 import com.kidslaunch.launcher.data.remote.dto.ScreenTimeRuleDto
 import com.kidslaunch.launcher.data.remote.dto.SyncUsageRequest
@@ -53,7 +54,7 @@ interface ApiService {
     suspend fun getPendingCommands(): ApiResponse<List<RemoteCommandDto>>
 
     @PATCH("device/commands/{commandId}/ack")
-    suspend fun ackCommand(@Path("commandId") commandId: String): ApiResponse<Unit>
+    suspend fun ackCommand(@Path("commandId") commandId: String, @Body result: CommandAck): ApiResponse<Unit>
 
     @POST("device/blocked-attempt")
     suspend fun reportBlockedAttempt(@Body body: BlockedAttemptRequest): ApiResponse<Unit>

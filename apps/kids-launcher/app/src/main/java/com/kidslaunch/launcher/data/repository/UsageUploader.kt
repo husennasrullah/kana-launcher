@@ -24,6 +24,7 @@ internal class UsageUploader(
             if (batch.isEmpty()) break
             val response = send(SyncUsageRequest(batch.map {
                 UsageEventRequest(
+                    eventId = "${it.occurredAtMillis}:${it.id}",
                     packageName = it.packageName,
                     durationSeconds = it.durationSeconds,
                     eventType = it.eventType,

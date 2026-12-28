@@ -1,0 +1,78 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: kana_staging
+      POSTGRES_USER: kana
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD wajib}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "kana", "-d", "kana_staging"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?REDIS_PASSWORD wajib}
+    command: ["sh", "-ec", 'exec redis-server --requirepass "$$REDISCLI_AUTH"']
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -qx PONG"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+
+  api:
+    user: "${KANA_UID:?KANA_UID wajib}:${KANA_GID:?KANA_GID wajib}"
+    image: kana-staging-api:${RELEASE:?RELEASE wajib}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      DATABASE_URL: postgresql://kana:${DB_PASSWORD}@postgres:5432/kana_staging
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET wajib}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?JWT_REFRESH_SECRET wajib}
+      JWT_DEVICE_SECRET: ${JWT_DEVICE_SECRET:?JWT_DEVICE_SECRET wajib}
+      ALLOWED_ORIGINS: https://${STAGING_DOMAIN:?STAGING_DOMAIN wajib}
+      FIREBASE_SERVICE_ACCOUNT_FILE: /run/secrets/firebase-admin.json
+      SUMOPOD_IS_PRODUCTION: "false"
+      SUMOPOD_API_KEY: ${SUMOPOD_API_KEY:-}
+      SUMOPOD_WEBHOOK_SECRET: ${SUMOPOD_WEBHOOK_SECRET:-}
+      SUMOPOD_PAYMENT_METHOD: QRIS
+    volumes:
+      - /opt/kana-staging/firebase-admin.json:/run/secrets/firebase-admin.json:ro
+    networks:
+      default: {}
+      edge:
+        aliases:
+          - kana-staging-api
+    ports:
+      - "127.0.0.1:13999:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+    logging:
+      driver: local
+
+networks:
+  edge:
+    external: true
+    name: kana-staging-edge
+
+volumes:
+  pg_data:
+  redis_data:

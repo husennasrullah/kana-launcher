@@ -17,6 +17,10 @@ import org.junit.Test
 import java.time.LocalDate
 
 class ReportAndCommandLogicTest {
+    @Test fun failedIsFinal() {
+        assertTrue(CommandStatus.FAILED.finished)
+        assertEquals("Tidak dijalankan", statusLabel(CommandStatus.FAILED))
+    }
 
     @Test
     fun `laporan mempertahankan anak terpilih dan menangani penghapusan`() {
