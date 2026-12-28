@@ -8,6 +8,7 @@
 | [Deployment](panduan/deployment.md) | Setup VPS, GitHub Actions, SSL, backup |
 | [Firebase](panduan/firebase.md) | Konfigurasi dan uji push notification |
 | [Harga paket](panduan/harga-paket.md) | Mengubah harga lewat SQL |
+| [Kode coba gratis](panduan/kode-coba-gratis.md) | Membuat kode Premium 7 hari dengan kuota lewat SQL |
 | [Uji perangkat](panduan/uji-perangkat.md) | API dev, build APK, ADB, pratinjau layar |
 | [Landing page](panduan/landing-page.md) | Isi, sumber rujukan, yang perlu diganti sebelum tayang |
 | [Video promo](panduan/video-promo.md) | Merender ulang video |
@@ -36,6 +37,7 @@
 | Dokumen | Isi |
 |---|---|
 | [Identitas visual](desain/identitas-visual.md) | Warna, font, logo, ikon |
+| [Evolusi Komi](desain/referensi/komi/README.md) | Lima tahap pertumbuhan Kana Pet |
 | [Kana Launcher](desain/kana-launcher.md) | Tampilan HP anak, mode terang dan gelap |
 | [Kana Parent](desain/kana-parent.md) | Tampilan HP orang tua |
 
@@ -43,6 +45,7 @@
 
 | Dokumen | Isi |
 |---|---|
+| [Fitur keluarga](rencana/fitur-keluarga.md) | Tahapan Co-Parenting, Misi & Reward, Kana Pet dan Smart Parenting Insight |
 | [Rencana kerja](rencana/rencana-kerja.md) | Pekerjaan yang masih terbuka |
 | [Riwayat sub-task](rencana/riwayat-sub-task.md) | Arsip Sub-Task 1–48 |
 

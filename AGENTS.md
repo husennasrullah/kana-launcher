@@ -39,6 +39,7 @@ Panduan ini berlaku untuk semua agent (Codex, Claude Code, Bob, dan lainnya). Is
 8. **Jangan menulis rahasia di dokumen:** token, password, PIN, isi `.env`, atau kredensial Firebase.
 9. **Tangkapan layar HP bisa merekam notifikasi pribadi.** Periksa dan potong gambarnya sebelum disimpan di repo.
 10. Jangan menjalankan sub-agent kecuali diminta.
+11. **Komi (Kana Pet, K30) dijeda sejak 28 Desember 2026.** Komi dinonaktifkan sementara di Kana Launcher (`KOMI_ENABLED = false`). Pertahankan kode, aset, dan progres. Aktifkan kembali atau lanjutkan pengembangan hanya jika pemilik secara khusus meminta melanjutkan Komi.
 
 ## Aturan produk
 

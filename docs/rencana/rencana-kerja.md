@@ -2,6 +2,13 @@
 
 Diperbarui 28 Desember 2026. Fitur inti sudah ada di kode. Fokus berikutnya adalah keandalan perintah dan laporan, uji di perangkat nyata, persiapan rilis, dan beberapa keputusan pemilik. Riwayat pekerjaan ada di [arsip sub-task](riwayat-sub-task.md).
 
+## Uji staging 28 Desember 2026
+
+- [x] Build APK staging dan pasang dengan `-r`. Pendaftaran di Kana Parent pada Vivo V2248, pembuatan kode dan koneksi ke Kana Launcher pada emulator Android 17 berhasil. Nama emulator tampil di halaman pengaturan anak. Setup PIN, akses penggunaan, Aksesibilitas dan Home dilakukan hanya di emulator.
+- [x] Akun uji Premium staging 30 hari. Calendar yang diizinkan bisa dibuka dan pemakaian muncul di Vivo. Kunci, buka kunci dan tambah 15 menit dikonfirmasi di Kana Parent.
+- [x] Pisahkan pengambilan perintah dari pembaruan aturan. Emulator menerima dua sinyal FCM uji tanpa perintah. Sinyal kedua teramati dalam 912 ms sejak awal SSH pada jam laptop. Saat layar aktif, log menunjukkan pengambilan cadangan sekitar 5 detik.
+- [ ] Selidiki keterlambatan FCM di dua HP fisik. Ketiga pesan tiba bersamaan pukul 14.38.06 WIB setelah eksekusi lewat polling. Jeda eksekusi masing-masing 4,5 detik, 18 detik dan 10 menit 59 detik. Ulangi di dua HP fisik.
+
 ## Uji yang belum selesai
 
 - [ ] Alur lengkap dengan dua HP fisik: hubungkan HP, PIN, izin, aturan, laporan, dan perintah (Sub-Task 22, 42).
@@ -19,7 +26,8 @@ Diperbarui 28 Desember 2026. Fitur inti sudah ada di kode. Fokus berikutnya adal
 - [x] Tetapkan domain API staging `kanakids.senlabs.web.id`.
 - [x] DNS publik terdeteksi melalui Cloudflare dari laptop dan VPS.
 - [x] Aktifkan HTTPS Kana di Nginx bersama (commit infra-files `cda4a06`). Jaringan `kana-staging-edge` terhubung, sertifikat origin dan Cloudflare terverifikasi, HTTP 308. Periksa kembali jaringan jika container Nginx dibuat ulang.
-- [ ] Siapkan file rahasia VPS dan environment GitHub `staging`. Jalankan workflow backend dan pastikan `/health` berubah dari 502 ke 200. Periksa migrasi, harga paket, FCM serta webhook sandbox.
+- [x] Environment GitHub staging dan file VPS siap. [Deploy f3afa63](https://github.com/husennasrullah/kana-launcher/actions/runs/52244041748) berhasil. API, PostgreSQL dan Redis sehat, 9 migrasi terpasang, health dan harga paket HTTP 200.
+- [ ] Uji FCM di dua HP dan transaksi SumoPod Sandbox sampai webhook diterima.
 
 ## Sebelum rilis
 
@@ -44,12 +52,36 @@ Diperbarui 28 Desember 2026. Fitur inti sudah ada di kode. Fokus berikutnya adal
 - [x] Cegah laporan ganda untuk kiriman dengan ID event yang sama dari HP yang sama.
 - [x] Tambahkan build dan uji unit Android ke workflow pull request. Eksekusi di GitHub Actions masih perlu diperiksa.
 - [x] Hapus guard paket yang tidak dipakai dan abaikan kolom PIN lama di Prisma tanpa menghapus data.
-- [ ] Terapkan migrasi `20261228000000_command_order_usage_retry` saat memperbarui lingkungan tujuan. Uji migrasi lokal memakai transaksi yang dibatalkan.
+- [x] Terapkan migrasi `20261228000000_command_order_usage_retry` di staging. Produksi masih terpisah.
+
+## Fitur keluarga
+
+- [x] Susun [rencana implementasi empat fitur](fitur-keluarga.md), hak akses, kontrak API usulan dan skenario penerimaan.
+- [ ] K00 · Uji regresi otorisasi, kemampuan versi aplikasi dan cakupan laporan.
+- [x] K10 · Implementasi akses keluarga per HP di API dan Kana Parent. Uji lokal pengamat, pendamping, batas akun unik, persetujuan serentak dan pencabutan antrean lolos.
+- [x] K10 · Uji HTTPS staging dua akun QA lolos untuk klaim, konfirmasi, pengamat, perubahan peran, kompatibilitas Launcher, jadwal, perintah dan pencabutan akses. Kedua akun QA dihapus setelah uji.
+- [ ] K10 · [Uji antarmuka dua akun](../panduan/uji-perangkat.md#uji-akses-keluarga), notifikasi, kondisi offline dan pencabutan pada HP fisik.
+- [x] K20 · Implementasi lokal Misi & Reward untuk pemilik Premium dan Family di API, Kana Parent dan Kana Launcher. Uji HTTP, persetujuan serentak, pengiriman ulang dan batas hadiah lolos di PostgreSQL dev.
+- [x] K20 · Migrasi dan API misi di staging. Uji HTTPS membuat, mengajukan dan menyetujui misi dua kali menghasilkan satu bintang. Kedua APK debug terpasang di emulator.
+- [ ] K20 · Pasang APK dan [uji misi di HP](../panduan/uji-perangkat.md#uji-misi-dan-hadiah). Verifikasi notifikasi FCM, pengajuan offline, batas waktu, pergantian hari, dan tampilan layar kecil.
+- [x] Buat [konsep awal Kana Pet](../desain/referensi/kana-pet-komet.png) dengan ImageGen. Nama dan desain masih menunggu persetujuan.
+- [x] Siapkan [lima tahap evolusi Komi](../desain/referensi/komi/README.md) sebagai PNG transparan terpisah.
+- [x] Siapkan [lima pose Little Komi](../desain/referensi/komi/README.md#ekspresi-little-komi) untuk beranda, hadiah, dan waktu istirahat.
+- [x] Siapkan [lima aksesori Komi](../desain/referensi/komi/README.md#aksesori-komi) sebagai PNG transparan beserta usulan ambang bintang.
+- [x] K30 · Tampilkan Komi di beranda Kana Launcher dengan lima tahap evolusi, ekspresi bahagia Little Komi saat koleksi dibuka, dan lima aksesori tersimpan lokal.
+- [x] K30 · Tambahkan reaksi ketuk dan ganti aksesori, kedipan serta lompatan Little Komi, dan perayaan saat total bintang melampaui rekor lokal.
+- [x] K30 · Gerak napas, kedipan Little Komi, sapaan, motivasi, bintang evolusi dan ilustrasi statis saat jam istirahat atau jatah habis.
+- [x] K30 · Gerakkan telinga, ekor, tangan dan arah mata Little Komi. Sesuaikan letak kacamata dan topi dengan tahap evolusi dan pose.
+- [x] Nonaktifkan sementara Komi di beranda dan layar istirahat Kana Launcher melalui `KOMI_ENABLED = false` di `ui/FeatureFlags.kt`. Misi, bintang dan data aksesori tetap dipertahankan.
+- [ ] **K30 · Komi dijeda sejak 28 Desember 2026.** Hanya lanjutkan atas permintaan khusus pemilik. Pekerjaan tersisa mencakup validasi aksesori di API, profil per HP, kontrol di Parent, uji hadiah dari staging dan uji lintas perangkat.
+- [x] Kode coba gratis Premium 7 hari dengan kuota (`POST /subscription/redeem`, kolom input di Paket langganan Kana Parent). Panduan [kode coba gratis](../panduan/kode-coba-gratis.md). Uji integrasi PostgreSQL dev lolos, termasuk penukaran bersamaan di kuota terakhir.
+- [ ] Terapkan migrasi `20261228160000_promo_codes` di staging, buat kode pertama, dan uji penukaran di HP.
+- [ ] K40 · Smart Parenting Insight dengan perbandingan dua pekan.
+- [ ] K50 · Uji lintas perangkat, privasi dan rilis terbatas.
 
 ## Utang teknis
 
 - Perintah `BLOCK_APP` didukung API, tetapi belum ada tombolnya di Kana Parent.
-- Misi harian dan reward pernah direncanakan untuk paket Family, tetapi belum dibuat.
 - Akun seed `ayah@demo.com` bertipe Premium tanpa tanggal kedaluwarsa, jadi API memperlakukannya sebagai Gratis.
 - Dialog Kana Parent masih bergaya Material.
 - Mode Device Owner untuk kiosk penuh baru berupa [rancangan](../rilis/audit-enforcement.md#rancangan-mode-perangkat-khusus-anak-belum-diimplementasikan).

@@ -75,3 +75,24 @@ Ambil gambar dengan `adb exec-out screencap -p > layar.png`. Notifikasi pribadi 
 
 - Vivo V2248 memakai launcher bawaan. PIN Kana Launcher di HP ini terlupa, jadi jangan aktifkan mode anak tanpa persetujuan pemilik.
 - Kana Parent diuji di emulator API 37 dan Vivo. Xiaomi M2101K7BNY terakhir diuji pada 12 November 2026.
+
+## Uji misi dan hadiah
+
+Uji API lokal dari `apps/api` dengan PostgreSQL dev aktif dan `DATABASE_URL` lokal. Jalankan `npx prisma generate` lalu `node -r dotenv/config -r ts-node/register test/missions.integration.cjs`. Skrip menerapkan migrasi pada skema acak lalu menghapus skema uji itu. Token sementara dan notifikasi tiruan hanya dipakai di pengujian tersebut.
+
+Untuk uji perangkat, pasang API beserta migrasi misi terlebih dahulu dan pakai APK terbaru kedua aplikasi dengan akun uji berbayar.
+
+1. Di Kana Parent buka Anak → pilih HP → Misi & hadiah. Buat misi satu kali tanpa menit. Buat juga misi mingguan hari ini dengan bonus 5 menit setelah mengatur jadwal waktu layar.
+2. Tunggu pemeriksaan berkala di Launcher, buka Misi hari ini dan ajukan misi. Pastikan notifikasi orang tua membuka misi HP yang benar.
+3. Pilih Coba lagi, lalu ajukan ulang saat HP anak offline. Pastikan label belum terkirim muncul dan pengajuan terkirim setelah internet kembali.
+4. Setujui sekali. Cocokkan total bintang, riwayat, dan bonus hari ini. Periksa lagi setelah Launcher dibuka ulang dan setelah melewati tengah malam WIB.
+5. Uji dalam keadaan layar terkunci dan saat jam tidur. Pemberian bintang tidak boleh membuka akses aplikasi.
+6. Hentikan jadwal dan periksa hari berikutnya. Hadiah lama tetap ada. Pastikan akun Gratis tidak bisa mengirim keputusan.
+
+## Uji akses keluarga
+
+1. Gunakan akun pemilik Family aktif dan akun kedua. Buka **Anak & perangkat → Akses keluarga**. Pilih HP milik sendiri, undang pengamat, lalu bagikan kode hanya kepada penerima yang dituju.
+2. Di akun kedua, tempel kode di halaman yang sama, periksa peran, lalu ajukan akses. Sebelum disetujui, HP anak tidak boleh muncul. Pemilik memeriksa nama dan email sebelum menyetujui.
+3. Pastikan pengamat hanya bisa membaca. Ubah peran menjadi pendamping, tunggu Launcher terbaru mengambil perintah. Uji jadwal, izin aplikasi, misi dan perintah di HP uji. Pastikan HP lain tetap tidak dapat diakses.
+4. Cabut akses saat ada perintah tertunda. Setelah pemuatan ulang, HP hilang dari daftar bersama dan perintah yang belum diambil tidak boleh dikirim. Matikan jaringan HP pendamping untuk memeriksa data bersama disembunyikan. Uji keluar sendiri dengan undangan baru.
+5. Untuk mengukur FCM, bandingkan waktu kirim dengan callback memakai satu jam acuan. Log debug KidsFcmService memakai selisih dua jam yang bisa berbeda. Bedakan waktu penerimaan sinyal dari waktu pelaksanaan perintah dan konfirmasi.
