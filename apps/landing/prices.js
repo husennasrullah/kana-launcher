@@ -1,6 +1,6 @@
 (async () => {
   const local = location.protocol === 'file:' || ['localhost', '127.0.0.1'].includes(location.hostname);
-  const api = local ? 'http://127.0.0.1:3999' : 'https://api.kidslaunch.id';
+  const api = local ? 'http://127.0.0.1:3999' : location.hostname === 'kanakids.senlabs.web.id' ? location.origin : 'https://api.kidslaunch.id';
   try {
     const response = await fetch(api + '/subscription/prices', { cache: 'no-store' });
     if (!response.ok) return;

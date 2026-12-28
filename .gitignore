@@ -37,3 +37,6 @@ __pycache__/
 
 # File Admin staging
 firebase-admin*.json
+
+# Kunci dan akses lokal distribusi beta
+/.kana-beta/

@@ -93,8 +93,45 @@ class ChildSettingsDataStore @Inject constructor(
         }
     }
 
+    private val seenStars = intPreferencesKey("komi_seen_stars")
+    suspend fun consumeKomiStars(total: Int): Int {
+        var gained = 0
+        store.edit { prefs ->
+            val previous = prefs[seenStars]
+            gained = com.kidslaunch.launcher.domain.newKomiStars(previous, total)
+            if (previous == null || gained > 0) prefs[seenStars] = total
+        }
+        return gained
+    }
+
+    private val komiKey = stringPreferencesKey("komi_accessory")
+    val komiAccessory = store.data.map { it[komiKey].orEmpty() }
+    suspend fun wearKomi(id: String) { store.edit { it[komiKey] = id } }
+
+    val missionJson = store.data.map { it[MISSION_BOARD] }
+    val pendingMissions = store.data.map { it[MISSION_PENDING].orEmpty() }
+
+    suspend fun queueMission(key: String) {
+        store.edit { it[MISSION_PENDING] = it[MISSION_PENDING].orEmpty() + key }
+    }
+
+    suspend fun saveMissions(deviceId: String, json: String, valid: Set<String>) {
+        store.edit {
+            if (it[KEY_DEVICE_ID] == deviceId) {
+                it[MISSION_BOARD] = json
+                it[MISSION_PENDING] = it[MISSION_PENDING].orEmpty().intersect(valid)
+            }
+        }
+    }
+
     suspend fun savePairing(info: PairingInfo) {
         store.edit {
+            if (it[KEY_DEVICE_ID] != info.deviceId) {
+                it.remove(MISSION_BOARD)
+                it.remove(seenStars)
+                it.remove(komiKey)
+                it.remove(MISSION_PENDING)
+            }
             it[KEY_DEVICE_ID] = info.deviceId
             it[KEY_DEVICE_NAME] = info.deviceName
             it[KEY_DEVICE_TOKEN] = encryptOrPlain(info.deviceToken)
@@ -207,6 +244,8 @@ class ChildSettingsDataStore @Inject constructor(
             return CommandAck(CommandStatus.EXECUTED, Instant.ofEpochMilli(now).toString())
         }
 
+        private val MISSION_BOARD = stringPreferencesKey("mission_board")
+        private val MISSION_PENDING = stringSetPreferencesKey("mission_pending")
         private val KEY_DEVICE_ID = stringPreferencesKey("device_id")
         private val KEY_DEVICE_NAME = stringPreferencesKey("device_name")
         private val KEY_DEVICE_TOKEN = stringPreferencesKey("device_token")

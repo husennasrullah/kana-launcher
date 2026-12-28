@@ -8,6 +8,7 @@ sealed class Screen(val route: String) {
     // Tab bottom navigation
     data object Dashboard : Screen("dashboard")
     data object Devices : Screen("devices")
+    data object Family : Screen("family")
     data object Report : Screen("report")
     data object Settings : Screen("settings")
 
@@ -34,6 +35,10 @@ sealed class Screen(val route: String) {
 
     data object DeviceReport : Screen("device/{deviceId}/report") {
         fun route(deviceId: String) = "device/$deviceId/report"
+    }
+
+    data object Missions : Screen("device/{deviceId}/missions") {
+        fun route(deviceId: String) = "device/$deviceId/missions"
     }
 
     data object RemoteControl : Screen("device/{deviceId}/remote") {

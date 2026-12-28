@@ -1,5 +1,6 @@
 package com.kidslaunch.parent.ui.navigation
 
+import kotlinx.coroutines.launch
 import com.kidslaunch.parent.ui.notifications.NotificationsScreen
 import com.kidslaunch.parent.ui.notifications.NotificationsViewModel
 
@@ -170,16 +171,37 @@ fun ParentNavGraph(loggedIn: Boolean) {
                     onRetry = vm::load,
                     onOpen = { item ->
                         val route = if (item.type == "TIME_REQUEST") Screen.RemoteControl.route(item.childDeviceId)
+                            else if (item.type == "MISSION_SUBMITTED") Screen.Missions.route(item.childDeviceId)
                             else Screen.DeviceDetail.route(item.childDeviceId)
                         navController.navigate(route)
                     },
                 )
+            }
+            composable(Screen.Family.route) {
+                val vm: com.kidslaunch.parent.ui.family.FamilyViewModel = hiltViewModel()
+                val context = androidx.compose.ui.platform.LocalContext.current
+                val scope = androidx.compose.runtime.rememberCoroutineScope()
+                androidx.lifecycle.compose.LifecycleStartEffect(vm) {
+                    val manager = context.getSystemService(android.net.ConnectivityManager::class.java)
+                    val callback = object : android.net.ConnectivityManager.NetworkCallback() {
+                        override fun onLost(network: android.net.Network) { scope.launch { vm.hideSharedData() } }
+                    }
+                    manager.registerDefaultNetworkCallback(callback)
+                    onStopOrDispose {
+                        manager.unregisterNetworkCallback(callback)
+                        vm.hideSharedData()
+                    }
+                }
+                val state by vm.state.collectAsState()
+                PollWhileStarted(15_000L) { vm.refresh() }
+                com.kidslaunch.parent.ui.family.FamilyScreen(state, vm::select, vm::send) { navController.popBackStack() }
             }
             composable(Screen.Devices.route) {
                 val vm: DevicesViewModel = hiltViewModel()
                 val state by vm.state.collectAsState()
                 PollWhileStarted(DASHBOARD_POLL_MS) { vm.refresh() }
                 DevicesScreen(
+                    onFamily = { navController.navigate(Screen.Family.route) },
                     state = state,
                     onOpen = { navController.navigate(Screen.DeviceDetail.route(it)) },
                     onAdd = { navController.navigate(Screen.Pairing.route) },
@@ -256,6 +278,7 @@ fun ParentNavGraph(loggedIn: Boolean) {
                     onOpenScreenTime = { navController.navigate(Screen.ScreenTime.route(id)) },
                     onOpenReport = { navController.navigate(Screen.DeviceReport.route(id)) },
                     onOpenRemote = { navController.navigate(Screen.RemoteControl.route(id)) },
+                    onOpenMissions = { navController.navigate(Screen.Missions.route(id)) },
                 )
             }
             composable(Screen.Whitelist.route, deviceArg()) {
@@ -314,6 +337,16 @@ fun ParentNavGraph(loggedIn: Boolean) {
                     onSelectDevice = vm::selectDevice,
                     onUpgrade = { navController.navigate(Screen.Subscription.route) },
                     onRetry = vm::load,
+                )
+            }
+            composable(Screen.Missions.route, deviceArg()) {
+                val vm: com.kidslaunch.parent.ui.missions.MissionViewModel = hiltViewModel()
+                val state by vm.state.collectAsState()
+                val scope = androidx.compose.runtime.rememberCoroutineScope()
+                PollWhileStarted(15_000L) { vm.refresh() }
+                com.kidslaunch.parent.ui.missions.MissionScreen(
+                    state, { navController.popBackStack() }, vm::create, vm::decide, vm::stop,
+                    { scope.launch { vm.refresh() } },
                 )
             }
             composable(Screen.RemoteControl.route, deviceArg()) {

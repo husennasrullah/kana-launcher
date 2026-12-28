@@ -47,9 +47,19 @@ class KidsUiReviewActivity : ComponentActivity() {
                     Box(Modifier.fillMaxSize().background(KidsColors.Background), contentAlignment = Alignment.TopCenter) {
                         Box(Modifier.widthIn(max = reviewWidth.dp).fillMaxHeight()) {
                             when (screen) {
+                                "komi" -> {
+                                    var gain by rememberSaveable { mutableStateOf(intent.getIntExtra("gain", 0)) }
+                                    var worn by rememberSaveable { mutableStateOf(intent.getStringExtra("wear").orEmpty()) }
+                                    HomeScreen(HomeUiState(childName = "Demo", loaded = true), {},
+                                        missions = com.kidslaunch.shared.MissionBoard(true, "", 0,
+                                            intent.getIntExtra("stars", 7), emptyList(), emptyList(), emptyList(), false),
+                                        consumeKomiStars = { gain.also { gain = 0 } },
+                                        komiAccessory = worn, onWearKomi = { worn = it })
+                                }
                                 "pairing" -> PairingScreen(PairingUiState(), {}, {}, {})
                                 "pin" -> PinSetupScreen(PinSetupUiState(), {}, {})
                                 "usage" -> UsageAccessScreen({})
+                                "komi-sleep" -> BedtimeScreen(null, stars = 7)
                                 "bedtime" -> BedtimeScreen(null)
                                 "over", "over-sent", "over-failed" -> ScreenTimeOverScreen(
                                     null, when (screen) {

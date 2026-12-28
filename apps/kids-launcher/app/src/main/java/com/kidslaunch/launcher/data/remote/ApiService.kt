@@ -1,5 +1,6 @@
 package com.kidslaunch.launcher.data.remote
 
+import com.kidslaunch.shared.*
 import com.kidslaunch.launcher.data.remote.dto.ApiResponse
 import com.kidslaunch.launcher.data.remote.dto.BlockedAttemptRequest
 import com.kidslaunch.launcher.data.remote.dto.PairRequest
@@ -26,6 +27,12 @@ import retrofit2.http.Path
  * header Authorization ditambahkan oleh `DeviceAuthInterceptor`.
  */
 interface ApiService {
+    @GET("device/missions/today")
+    suspend fun missions(): ApiResponse<MissionBoard>
+
+    @POST("device/missions/{entry}/submit")
+    suspend fun submitMission(@Path("entry") entry: String, @Body body: MissionSubmission): ApiResponse<MissionBoard>
+
 
     @PUT("device/installed-apps")
     suspend fun syncInstalledApps(@Body body: SyncInstalledAppsRequest): ApiResponse<InstalledAppsSyncResult>
@@ -51,6 +58,7 @@ interface ApiService {
     suspend fun syncUsage(@Body body: SyncUsageRequest): ApiResponse<SyncUsageResponse>
 
     @GET("device/commands/pending")
+    @retrofit2.http.Headers("X-Kana-Commands: fetch-v1")
     suspend fun getPendingCommands(): ApiResponse<List<RemoteCommandDto>>
 
     @PATCH("device/commands/{commandId}/ack")

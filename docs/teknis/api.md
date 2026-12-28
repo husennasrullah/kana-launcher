@@ -134,3 +134,7 @@ Gunakan JWT orang tua. `D` berarti `/devices/:id`. Daftar biasa `GET /devices` t
 Pengamat bisa membaca aturan, aplikasi, laporan dan misi. Pendamping juga bisa mengubah aturan, aplikasi, mengelola misi dan mengirim perintah bila HP mendukung pengambilan perintah. Ubah nama dan putuskan HP tetap khusus pemilik. Anggota hanya melihat riwayat perintah yang dikirimnya sendiri. Setelah dicabut, permintaan berikutnya ditolak (403 atau 404).
 
 Launcher mengirim header `X-Kana-Commands: fetch-v1` pada `GET /device/commands/pending`. Perintah pendamping hanya mengirim sinyal FCM `COMMAND_AVAILABLE` dan ID HP. API memeriksa keanggotaan lagi saat HP mengambil perintah. Perubahan peran dan pencabutan membatalkan antrean anggota tersebut. Perintah yang sudah diterima HP mungkin tetap dijalankan.
+
+## Unduhan beta Android
+
+Khusus staging. Buka `/beta/` dari landing page. `GET /download/version` memberi data versi, waktu build UTC, ukuran dalam byte dan SHA-256 tiap APK. `POST /download/kana-parent.apk` dan `POST /download/kana-launcher.apk` menerima JSON dengan kolom `code` berisi kode beta. Gunakan HTTPS. Jangan taruh kode di URL atau simpan di koleksi bersama. Respons sukses berupa lampiran APK, bukan JSON. Kode salah menghasilkan 401, nama tidak dikenal 404, dan batas 60 percobaan per IP per 10 menit menghasilkan 429. Kode ini hanya untuk mengunduh aplikasi, terpisah dari kode penghubung HP.

@@ -61,6 +61,7 @@ fun DevicesScreen(
     onDelete: (String) -> Unit,
     onRetry: () -> Unit,
     onErrorShown: () -> Unit,
+    onFamily: () -> Unit = {},
 ) {
     val snackbar = remember { SnackbarHostState() }
     var renaming by remember { mutableStateOf<ChildDeviceDto?>(null) }
@@ -75,7 +76,7 @@ fun DevicesScreen(
     }
 
     Scaffold(
-        topBar = { ParentTopBar("Anak & perangkat") },
+        topBar = { Column { ParentTopBar("Anak & perangkat"); TextButton(onClick = onFamily, modifier = Modifier.padding(horizontal = 12.dp)) { Text("Akses keluarga") } } },
         snackbarHost = { SnackbarHost(snackbar) },
 
     ) { padding ->

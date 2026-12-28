@@ -29,8 +29,8 @@ android {
         applicationId = "com.kidslaunch.launcher"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = providers.gradleProperty("kanaVersionCode").orNull?.toInt() ?: 1
+        versionName = providers.gradleProperty("kanaVersionName").orNull ?: "0.1.0"
 
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
     }

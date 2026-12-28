@@ -181,3 +181,17 @@ ln -sfn "$dir" current
 ```
 
 Pantau ruang disk dengan `docker system df`. Image dan direktori rilis lama dipertahankan untuk rollback. Bersihkan hanya rilis Kana staging yang sudah tidak dibutuhkan.
+
+## Distribusi APK beta
+
+Halaman utama dan `/beta/` dilayani oleh API di domain staging. Hanya subfolder `site` yang publik. Setiap push ke staging membangun dua APK release tanpa mode debug dan menandatanganinya dengan kunci beta. Build membaca konfigurasi Firebase Android staging dan alamat API dari local.properties yang dibuat di runner. Kedua APK diverifikasi sebelum folder beta diunggah melalui SSH ke direktori rilis. Compose memasangnya hanya-baca. Versi dan berkas berpindah bersama ketika rilis berganti.
+
+Secret environment GitHub `staging` berikut memakai base64 satu lapis dari masing-masing berkas.
+
+- `BETA_SIGNING_P12` dan `BETA_SIGNING_PASSWORD` berisi keystore PKCS12 alias kana-beta dan berkas sandinya. Simpan cadangan terenkripsi di luar repo. Pertahankan kunci agar pembaruan dapat dipasang.
+- `PARENT_FIREBASE_JSON` dan `LAUNCHER_FIREBASE_JSON` berasal dari google-services.json aplikasi masing-masing.
+- `BETA_ACCESS_SHA` berasal dari berkas teks berisi SHA-256 heksadesimal kode beta tanpa baris baru. Kode asli hanya dibagikan lewat jalur privat. Untuk mengganti kode, perbarui hash di environment dan deploy ulang. QR hanya membuka halaman beta.
+
+Kode versi mengikuti nomor run dan percobaan workflow. Jangan menjalankan ulang run lama untuk menerbitkan versi baru. APK debug lama dan beta memakai tanda tangan berbeda. Jangan mencopot APK atau menghapus data untuk memaksa pemasangan. Gunakan HP uji yang belum memiliki APK bertanda tangan lain.
+
+Periksa `/download/version`, unduh kedua APK dari halaman beta dan cocokkan SHA-256 serta sertifikat dengan apksigner. Uji juga penolakan kode salah. Rollback ke rilis lama sebelum distribusi beta memerlukan compose dan deploy.sh dari rilis tersebut. Rilis lama mungkin belum menyediakan halaman unduhan.

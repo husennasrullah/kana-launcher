@@ -43,6 +43,34 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+      - run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - name: Build signed Android beta
+        env:
+          SIGNING: ${{ secrets.BETA_SIGNING_P12 }}
+          PASSWORD: ${{ secrets.BETA_SIGNING_PASSWORD }}
+          HASH: ${{ secrets.BETA_ACCESS_SHA }}
+          PARENT: ${{ secrets.PARENT_FIREBASE_JSON }}
+          LAUNCHER: ${{ secrets.LAUNCHER_FIREBASE_JSON }}
+        run: |
+          umask 077
+          export BETA_KEY="$RUNNER_TEMP/key.p12" BETA_PASSWORD="$RUNNER_TEMP/key.pass" BETA_ACCESS_HASH="$RUNNER_TEMP/access.sha"
+          printf %s "${SIGNING:?}" | base64 -d > "$BETA_KEY"
+          printf %s "${PASSWORD:?}" | base64 -d > "$BETA_PASSWORD"
+          printf %s "${HASH:?}" | base64 -d > "$BETA_ACCESS_HASH"
+          printf %s "${PARENT:?}" | base64 -d > apps/parent-app/app/google-services.json
+          printf %s "${LAUNCHER:?}" | base64 -d > apps/kids-launcher/app/google-services.json
+          unset SIGNING PASSWORD HASH PARENT LAUNCHER
+          for app in parent-app kids-launcher; do
+            echo 'api.baseUrl=https://kanakids.senlabs.web.id/' > "apps/$app/local.properties"
+          done
+          bash deploy/staging/build-beta.sh "$RUNNER_TEMP/beta" "$((1000 + GITHUB_RUN_NUMBER * 100 + GITHUB_RUN_ATTEMPT))"
+          chmod -R u+rwX,go+rX "$RUNNER_TEMP/beta"
       - name: Build staging image
         run: |
           docker build --target staging -f deploy/staging/Dockerfile -t "kana-staging-api:$RELEASE" apps/api
@@ -82,5 +110,6 @@ jobs:
           dir="/opt/kana-staging/releases/$RELEASE"
           tar -C deploy/staging -cf - compose.yaml deploy.sh |
             "${ssh_cmd[@]}" "mkdir -p '$dir' && tar -xf - -C '$dir'"
+          tar -C "$RUNNER_TEMP" -cf - beta | "${ssh_cmd[@]}" "tar -xf - -C '$dir'"
           "${ssh_cmd[@]}" 'docker load' < "$RUNNER_TEMP/api.tar.gz"
           "${ssh_cmd[@]}" "bash '$dir/deploy.sh' '$RELEASE'"

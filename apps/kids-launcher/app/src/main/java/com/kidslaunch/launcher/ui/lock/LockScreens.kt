@@ -1,9 +1,13 @@
 package com.kidslaunch.launcher.ui.lock
 
+import com.kidslaunch.launcher.ui.KOMI_ENABLED
 import com.kidslaunch.shared.brand.BrandLockup
 import com.kidslaunch.shared.brand.BrandShapes
 import com.kidslaunch.shared.brand.BrandButton as Button
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import com.kidslaunch.launcher.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -34,6 +38,15 @@ import com.kidslaunch.launcher.ui.theme.KidsColors
 
 enum class RequestState { IDLE, SENDING, SENT, FAILED }
 
+@Composable
+private fun RestIllustration(stars: Int?, fallback: String) {
+    when {
+        !KOMI_ENABLED || stars == null -> PlayIllustration(fallback, Modifier.size(180.dp))
+        stars == 0 -> Image(painterResource(R.drawable.komi_telur), "Telur Komi", Modifier.size(180.dp))
+        else -> Image(painterResource(R.drawable.komi_tidur), "Komi sedang tidur", Modifier.size(180.dp))
+    }
+}
+
 /** Jatah main hari ini habis. Tombol "Minta Izin" mengirim notifikasi ke orang tua. */
 @Composable
 fun ScreenTimeOverScreen(
@@ -41,6 +54,7 @@ fun ScreenTimeOverScreen(
     requestState: RequestState,
     onRequestPermission: () -> Unit,
     modifier: Modifier = Modifier,
+    stars: Int? = null,
 ) {
     Column(
         modifier = modifier
@@ -52,7 +66,7 @@ fun ScreenTimeOverScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
     ) {
         BrandLockup("Kana Launcher", Modifier.fillMaxWidth(), dark = KidsColors.Dark)
-        PlayIllustration("BEAR", Modifier.size(180.dp))
+        RestIllustration(stars, "BEAR")
         Text("Waktunya istirahat!", style = MaterialTheme.typography.headlineMedium, color = KidsColors.TextPrimary, textAlign = TextAlign.Center)
         Text(
             "Hebat! Yuk, main di luar layar. Kita ketemu lagi ${Formatters.nextWindow(next)}.",
@@ -96,7 +110,7 @@ fun ScreenTimeOverScreen(
 
 /** Di luar jam yang diizinkan (malam/terlalu pagi). */
 @Composable
-fun BedtimeScreen(next: NextWindow?, modifier: Modifier = Modifier) {
+fun BedtimeScreen(next: NextWindow?, modifier: Modifier = Modifier, stars: Int? = null) {
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -107,7 +121,7 @@ fun BedtimeScreen(next: NextWindow?, modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
     ) {
         BrandLockup("Kana Launcher", Modifier.fillMaxWidth(), dark = KidsColors.Dark)
-        PlayIllustration("MOON", Modifier.size(180.dp))
+        RestIllustration(stars, "MOON")
         Text("Sampai jumpa nanti", style = MaterialTheme.typography.headlineMedium, color = KidsColors.TextPrimary, textAlign = TextAlign.Center)
         Text(
             "Peluk Ayah/Bunda dulu, ya. Main lagi ${Formatters.nextWindow(next)}.",

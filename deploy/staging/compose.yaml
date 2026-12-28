@@ -40,6 +40,7 @@ services:
     environment:
       NODE_ENV: production
       PORT: "3000"
+      KANA_BETA_DIR: /opt/kana-beta
       DATABASE_URL: postgresql://kana:${DB_PASSWORD}@postgres:5432/kana_staging
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET wajib}
@@ -53,6 +54,7 @@ services:
       SUMOPOD_PAYMENT_METHOD: QRIS
     volumes:
       - /opt/kana-staging/firebase-admin.json:/run/secrets/firebase-admin.json:ro
+      - /opt/kana-staging/releases/${RELEASE:?RELEASE wajib}/beta:/opt/kana-beta:ro
     networks:
       default: {}
       edge:

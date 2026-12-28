@@ -132,7 +132,13 @@ fun KidsNavHost(
                                 .clickable(onClick = rootViewModel::requestProtectionSetup).padding(16.dp),
                         )
                     }
+                    val komiAccessory = if (KOMI_ENABLED) vm.komiAccessory.collectAsStateWithLifecycle().value else ""
+                    val missions by vm.missions.collectAsStateWithLifecycle()
+                    val pending by vm.pending.collectAsStateWithLifecycle()
                     HomeScreen(
+                        consumeKomiStars = vm::consumeKomiStars,
+                        komiAccessory = komiAccessory, onWearKomi = vm::wearKomi,
+                        missions = missions, pending = pending, onSubmit = vm::submit,
                         state = state,
                         onAppClick = onOpenApp,
                         onRefresh = vm::refresh,
@@ -143,11 +149,13 @@ fun KidsNavHost(
             }
             composable(KidsRoute.SCREEN_TIME_OVER.route) {
                 val next = (root.screenTime as? ScreenTimeState.Over)?.next
-                ScreenTimeOverScreen(next, requestState, rootViewModel::requestMoreTime)
+                val stars = if (KOMI_ENABLED) rootViewModel.restingKomi.collectAsStateWithLifecycle().value else null
+                ScreenTimeOverScreen(next, requestState, rootViewModel::requestMoreTime, stars = stars)
             }
             composable(KidsRoute.BEDTIME.route) {
                 val next = (root.screenTime as? ScreenTimeState.Bedtime)?.next
-                BedtimeScreen(next)
+                val stars = if (KOMI_ENABLED) rootViewModel.restingKomi.collectAsStateWithLifecycle().value else null
+                BedtimeScreen(next, stars = stars)
             }
         }
 

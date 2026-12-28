@@ -81,6 +81,15 @@ async function bootstrap() {
     res.status(200).json({ status: 'ok', timestamp: new Date().toISOString() });
   });
 
+  if (process.env.KANA_BETA_DIR) {
+    app.useStaticAssets(process.env.KANA_BETA_DIR + "/site", {
+      setHeaders: (res: Response) => {
+        res.setHeader("X-Robots-Tag", "noindex, nofollow");
+        res.setHeader("Cache-Control", "no-store");
+      },
+    });
+  }
+
   const port = process.env.PORT ?? 3000;
   await app.listen(port);
   console.log(`🚀 API running on http://localhost:${port}`);

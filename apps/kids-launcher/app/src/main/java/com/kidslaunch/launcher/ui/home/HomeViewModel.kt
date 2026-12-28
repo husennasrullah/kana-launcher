@@ -47,6 +47,16 @@ class HomeViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
 
+    suspend fun consumeKomiStars(total: Int) = repository.consumeKomiStars(total)
+    val komiAccessory = repository.komiAccessory.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "")
+    fun wearKomi(id: String) { viewModelScope.launch { repository.wearKomi(id) } }
+
+    val missions = repository.missionBoard.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+    val pending = repository.pendingMissions.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
+    fun submit(item: com.kidslaunch.shared.MissionItem) {
+        viewModelScope.launch { repository.syncMissions(item) }
+    }
+
     val state: StateFlow<HomeUiState> = combine(
         settings.deviceName,
         repository.observeEnabledApps(),

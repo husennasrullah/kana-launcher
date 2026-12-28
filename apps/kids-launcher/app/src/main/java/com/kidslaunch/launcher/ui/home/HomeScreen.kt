@@ -1,5 +1,6 @@
 package com.kidslaunch.launcher.ui.home
 
+import com.kidslaunch.launcher.ui.KOMI_ENABLED
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -66,6 +67,12 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     onRefresh: () -> Unit = {},
     onToggleTheme: (() -> Unit)? = null,
+    consumeKomiStars: suspend (Int) -> Int = { 0 },
+    komiAccessory: String = "",
+    onWearKomi: (String) -> Unit = {},
+    missions: com.kidslaunch.shared.MissionBoard? = null,
+    pending: Set<String> = emptySet(),
+    onSubmit: (com.kidslaunch.shared.MissionItem) -> Unit = {},
 ) {
     val groups = remember(state.apps) { groupByCategory(state.apps) }
     var selectedName by rememberSaveable { mutableStateOf<String?>(null) }
@@ -103,6 +110,15 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
+                        if (KOMI_ENABLED && selected == null && missions?.enabled == true) {
+                            item(key = "komi", span = { GridItemSpan(maxLineSpan) }) {
+                                KomiPanel(missions.stars, komiAccessory, onWearKomi, consumeKomiStars)
+                            }
+                        }
+                        if (selected == null && missions?.enabled == true && missions.items.isNotEmpty() &&
+                            missions.date == java.time.LocalDate.now(java.time.ZoneId.of("Asia/Jakarta")).toString()) {
+                            item(span = { GridItemSpan(maxLineSpan) }) { MissionPanel(missions, pending, onSubmit) }
+                        }
                         if (!pinHeader) item(span = { GridItemSpan(maxLineSpan) }) { header() }
                         when {
                             !state.loaded && state.apps.isEmpty() -> item(span = { GridItemSpan(maxLineSpan) }) {

@@ -1,5 +1,9 @@
 package com.kidslaunch.parent.data.remote
 
+import com.kidslaunch.shared.*
+import com.kidslaunch.parent.data.remote.dto.FamilyDevice
+import com.kidslaunch.parent.data.remote.dto.FamilyDetail
+import com.kidslaunch.parent.data.remote.dto.FamilyReply
 import com.kidslaunch.parent.data.remote.dto.ParentNotificationDto
 import com.kidslaunch.parent.data.remote.dto.AddAppRequest
 import com.kidslaunch.parent.data.remote.dto.ApiResponse
@@ -40,6 +44,45 @@ import retrofit2.http.Query
  * (kecuali `/auth/login|register|refresh`).
  */
 interface ApiService {
+    @GET("family/devices")
+    suspend fun familyDevices(): ApiResponse<List<FamilyDevice>>
+
+    @GET("devices/{id}/family")
+    suspend fun family(@Path("id") id: String): ApiResponse<FamilyDetail>
+
+    @POST("devices/{id}/invites")
+    suspend fun invite(@Path("id") id: String, @Body role: Map<String,String>): ApiResponse<FamilyReply>
+
+    @POST("family/invites/preview")
+    suspend fun previewInvite(@Body code: Map<String,String>): ApiResponse<FamilyReply>
+
+    @POST("family/invites/claim")
+    suspend fun claimInvite(@Body code: Map<String,String>): ApiResponse<FamilyReply>
+
+    @POST("devices/{id}/invites/{ref}/confirm")
+    suspend fun confirmInvite(@Path("id") id: String, @Path("ref") ref: String): ApiResponse<FamilyReply>
+
+    @DELETE("devices/{id}/invites/{ref}")
+    suspend fun cancelInvite(@Path("id") id: String, @Path("ref") ref: String): ApiResponse<FamilyReply>
+
+    @PATCH("devices/{id}/members/{ref}")
+    suspend fun changeRole(@Path("id") id: String, @Path("ref") ref: String, @Body role: Map<String,String>): ApiResponse<FamilyReply>
+
+    @DELETE("devices/{id}/members/{ref}")
+    suspend fun revoke(@Path("id") id: String, @Path("ref") ref: String): ApiResponse<FamilyReply>
+
+    @GET("devices/{id}/missions")
+    suspend fun missions(@Path("id") id: String): ApiResponse<MissionBoard>
+
+    @POST("devices/{id}/missions")
+    suspend fun createMission(@Path("id") id: String, @Body input: NewMission): ApiResponse<MissionBoard>
+
+    @DELETE("devices/{id}/missions/{template}")
+    suspend fun archiveMission(@Path("id") id: String, @Path("template") template: String): ApiResponse<MissionBoard>
+
+    @POST("devices/{id}/missions/{entry}/decision")
+    suspend fun decideMission(@Path("id") id: String, @Path("entry") entry: String, @Body input: MissionDecision): ApiResponse<MissionBoard>
+
 
     // ---- Auth ----
 

@@ -10,12 +10,7 @@ import com.kidslaunch.launcher.data.local.datastore.ChildSettingsDataStore
 import com.kidslaunch.launcher.data.repository.KidsRepository
 import com.kidslaunch.shared.CommandType
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
@@ -30,18 +25,31 @@ class KidsFcmService : FirebaseMessagingService() {
     @Inject lateinit var repository: KidsRepository
     @Inject lateinit var settings: ChildSettingsDataStore
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-
     override fun onNewToken(token: String) {
-        scope.launch {
-            // Belum dipasangkan → token dikirim saat pairing
-            if (!settings.isPaired.first()) return@launch
-            repository.pushFcmToken()
-                .onFailure { Log.w(TAG, "Gagal update FCM token: ${it.message}") }
+        // The callback runs on a worker thread. The periodic worker retries if offline.
+        runBlocking {
+            withTimeoutOrNull(4_000L) {
+                if (settings.isPaired.first()) repository.pushFcmToken(token)
+                    .onFailure { Log.w(TAG, "Pembaruan token FCM akan dicoba lagi") }
+            }
         }
     }
 
     override fun onMessageReceived(message: RemoteMessage) {
+        if (BuildConfig.DEBUG) {
+            val elapsed = System.currentTimeMillis() - message.sentTime
+            Log.i(TAG, "FCM jedaMs=$elapsed prioritas=${message.priority} asal=${message.originalPriority}")
+        }
+        if (message.data["event"] == "COMMAND_AVAILABLE") {
+            runBlocking {
+                withTimeoutOrNull(4000L) {
+                    if (settings.isPaired.first() && settings.deviceId.first() == message.data["deviceId"]) {
+                        repository.pollPendingCommands()
+                    }
+                }
+            }
+            return
+        }
         val commandId = message.data["commandId"] ?: return
         val type = message.data["commandType"]?.let { raw -> CommandType.values().firstOrNull { it.name == raw } }
         if (type == null) {
@@ -49,7 +57,6 @@ class KidsFcmService : FirebaseMessagingService() {
             return
         }
         val payload = parsePayload(message.data["payload"])
-        if (BuildConfig.DEBUG) Log.i(TAG, "Perintah FCM diterima: $type")
 
         // Firebase invokes this callback on a worker thread. Returning before the
         // DataStore commit lets onDestroy cancel the command. Bound the ACK wait,
@@ -64,11 +71,6 @@ class KidsFcmService : FirebaseMessagingService() {
             }
         }
         if (result?.isSuccess != true) Log.w(TAG, "Perintah $type belum terkonfirmasi, menunggu polling")
-    }
-
-    override fun onDestroy() {
-        scope.cancel()
-        super.onDestroy()
     }
 
     private fun parsePayload(raw: String?): JsonObject? =

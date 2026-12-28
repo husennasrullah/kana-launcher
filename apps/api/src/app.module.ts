@@ -1,3 +1,4 @@
+import { BetaController } from './beta/beta.controller';
 import { FamilyController } from './family/family.controller';
 import { FamilyService } from './family/family.service';
 import { MissionsController, ChildMissionsController } from './missions/missions.controller';
@@ -19,7 +20,7 @@ import { SubscriptionsModule } from './subscriptions/subscriptions.module';
 import { UsersModule } from './users/users.module';
 
 @Module({
-  controllers: [FamilyController, MissionsController, ChildMissionsController],
+  controllers: [BetaController, FamilyController, MissionsController, ChildMissionsController],
   providers: [FamilyService, MissionsService],
   imports: [
     // Config: baca .env, tersedia global di seluruh aplikasi

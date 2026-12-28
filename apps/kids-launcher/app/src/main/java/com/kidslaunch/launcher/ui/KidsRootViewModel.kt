@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -54,6 +55,10 @@ class KidsRootViewModel @Inject constructor(
     private val repository: KidsRepository,
     private val settings: ChildSettingsDataStore,
 ) : ViewModel() {
+
+    val restingKomi = repository.missionBoard.map { board ->
+        board?.takeIf { it.enabled }?.stars
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     /** Diisi HomeActivity di onResume (izin diberikan di luar app, lewat Settings). */
     private val usageAccessGranted = MutableStateFlow(true)

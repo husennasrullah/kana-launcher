@@ -4,6 +4,10 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.net.ConnectivityManager
+import android.net.Network
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.withTimeoutOrNull
 import android.os.IBinder
 import android.os.PowerManager
 import android.util.Log
@@ -37,7 +41,7 @@ import javax.inject.Inject
  *    (remote lock, jatah habis, di luar jam) — ini menggantikan `ScreenTimeLockService` di plan
  * 3. saat jatah habis, langsung sync usage; server yang mengirim notifikasi "waktu layar habis"
  *    ke orang tua ketika `POST /usage` membuat total hari ini mencapai batas (docs/teknis/api.md)
- * 4. polling command dan whitelist/aturan tiap 30 detik sebagai cadangan FCM/WorkManager
+ * 4. polling command terpisah dari pembaruan aturan tiap 30 detik sebagai cadangan FCM/WorkManager
  */
 @AndroidEntryPoint
 class UsageTrackingService : Service() {
@@ -49,6 +53,11 @@ class UsageTrackingService : Service() {
     private val tracker by lazy { UsageSessionTracker(ignoredPackages = setOf(packageName)) }
     private var screenReceiver: ScreenOffReceiver? = null
     private val screenOn = AtomicBoolean(true)
+    private val wakePoll = Channel<Unit>(Channel.CONFLATED)
+    private val connectivity by lazy { getSystemService(ConnectivityManager::class.java) }
+    private val networkCallback = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: Network) { wakePoll.trySend(Unit) }
+    }
     private val started = AtomicBoolean(false)
     private val blockedReporter by lazy {
         BlockedAttemptReporter(scope) { repository.reportBlockedAttempt(it) }
@@ -80,7 +89,7 @@ class UsageTrackingService : Service() {
                 screenOn.set(false)
                 scope.launch { repository.recordUsage(tracker.flush(System.currentTimeMillis())) }
             },
-            onScreenOn = { screenOn.set(true) },
+            onScreenOn = { screenOn.set(true); wakePoll.trySend(Unit) },
         ).also { it.register(this) }
 
         // Tutup service sendiri bila device sudah tidak dipasangkan (mis. dihapus orang tua)
@@ -91,7 +100,9 @@ class UsageTrackingService : Service() {
         repository.screenTimeState().onEach(::onScreenTimeChanged).launchIn(scope)
 
         scope.launch { trackLoop() }
+        runCatching { connectivity.registerDefaultNetworkCallback(networkCallback) }
         scope.launch { commandPollLoop() }
+        scope.launch { configLoop() }
     }
 
     private suspend fun trackLoop() {
@@ -171,17 +182,33 @@ class UsageTrackingService : Service() {
     }
 
     private suspend fun commandPollLoop() {
+        val power = getSystemService(PowerManager::class.java)
+        var failures = 0
+        while (true) {
+            if (settings.isPaired.first()) {
+                val result = repository.pollPendingCommands()
+                failures = if (result.isSuccess) 0 else (failures + 1).coerceAtMost(3)
+            }
+            val interval = if (screenOn.get() && power.isInteractive) {
+                (5_000L shl failures).coerceAtMost(30_000L)
+            } else 30_000L
+            withTimeoutOrNull(interval) { wakePoll.receive() }
+        }
+    }
+
+    private suspend fun configLoop() {
+        var missions: kotlinx.coroutines.Job? = null
         var upload: kotlinx.coroutines.Job? = null
         while (true) {
             if (settings.isPaired.first()) {
-                repository.pollPendingCommands()
+                if (missions?.isActive != true) missions = scope.launch { repository.syncMissions() }
                 // Keep config current even while HomeViewModel stays alive or a child app is open.
                 if (settings.isPaired.first() && repository.refresh().isSuccess && upload?.isActive != true) {
                     // Drain offline usage on recovery without delaying commands or enforcement.
                     upload = scope.launch { repository.syncUsage() }
                 }
             }
-            delay(COMMAND_POLL_MILLIS)
+            delay(CONFIG_POLL_MILLIS)
         }
     }
 
@@ -196,6 +223,7 @@ class UsageTrackingService : Service() {
     }
 
     override fun onDestroy() {
+        runCatching { connectivity.unregisterNetworkCallback(networkCallback) }
         screenReceiver?.unregister(this)
         // Tutup sesi yang masih berjalan agar durasinya tidak hilang
         runBlockingFlush()
@@ -214,7 +242,7 @@ class UsageTrackingService : Service() {
     companion object {
         private const val TAG = "UsageTrackingService"
         private const val TICK_MILLIS = 3_000L
-        private const val COMMAND_POLL_MILLIS = 30_000L
+        private const val CONFIG_POLL_MILLIS = 30_000L
         private const val REPORT_THROTTLE_MILLIS = 60_000L
 
         fun start(context: Context) {

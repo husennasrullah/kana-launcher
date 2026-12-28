@@ -24,6 +24,7 @@ fun DeviceDetailScreen(
     state: DeviceDetailUiState, onBack: () -> Unit, onRetry: () -> Unit,
     onOpenWhitelist: () -> Unit, onOpenScreenTime: () -> Unit,
     onOpenReport: () -> Unit, onOpenRemote: () -> Unit,
+    onOpenMissions: () -> Unit = {},
 ) {
     Scaffold(topBar = { ParentTopBar(state.detail?.device?.deviceName ?: "Detail anak", onBack) }) { padding ->
         val detail = state.detail
@@ -61,6 +62,7 @@ fun DeviceDetailScreen(
                 }
                 FeatureRow(Icons.Default.DateRange, "Jadwal & waktu layar", scheduleLabel, onOpenScreenTime, container = ParentColors.Sky)
                 FeatureRow(Icons.Default.Lock, "Kontrol jarak jauh", "Kunci HP, kirim pesan, atau tambah waktu", onOpenRemote, container = ParentColors.Mint)
+                FeatureRow(Icons.Default.Star, "Misi & hadiah", "Atur kegiatan dan berikan bintang", onOpenMissions, container = ParentColors.Butter)
                 ParentCard {
                     Text("Ringkasan aplikasi hari ini", style = MaterialTheme.typography.titleMedium)
                     if (detail.today?.apps.isNullOrEmpty()) Text("Aktivitas akan muncul setelah HP anak menyinkronkan pemakaian.", color = ParentColors.TextMuted, style = MaterialTheme.typography.bodyMedium)

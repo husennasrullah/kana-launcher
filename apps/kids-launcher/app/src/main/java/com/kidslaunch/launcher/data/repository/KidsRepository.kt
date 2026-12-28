@@ -1,6 +1,12 @@
 package com.kidslaunch.launcher.data.repository
 
 import android.content.Context
+import com.kidslaunch.shared.MissionBoard
+import com.kidslaunch.shared.MissionItem
+import com.kidslaunch.shared.MissionSubmission
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.flow.first
 import com.google.firebase.FirebaseApp
 import com.google.firebase.messaging.FirebaseMessaging
 import com.google.gson.Gson
@@ -36,8 +42,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -152,9 +156,32 @@ class KidsRepository @Inject constructor(
         }
     }
 
+    private val missionLock = Mutex()
+    suspend fun consumeKomiStars(total: Int) = settings.consumeKomiStars(total)
+    val komiAccessory = settings.komiAccessory
+    suspend fun wearKomi(id: String) = settings.wearKomi(id)
+
+    val missionBoard = settings.missionJson.distinctUntilChanged().map { json ->
+        json?.let { runCatching { gson.fromJson(it, MissionBoard::class.java) }.getOrNull() }
+    }
+    val pendingMissions = settings.pendingMissions
+
+    suspend fun syncMissions(submit: MissionItem? = null) = missionLock.withLock {
+        safeCall {
+            val device = settings.deviceId.first() ?: return@safeCall
+            if (submit != null && submit.canSubmit) settings.queueMission(submit.key)
+            var board = requireNotNull(api.missions().data)
+            val pending = pendingMissions.first()
+            for (item in board.items.filter { it.key in pending && it.canSubmit }) {
+                board = requireNotNull(api.submitMission(item.id, MissionSubmission(item.revision)).data)
+            }
+            settings.saveMissions(device, gson.toJson(board), board.items.filter { it.canSubmit }.map { it.key }.toSet())
+        }.also { handleAuthFailure(it) }
+    }
+
     /** Status screen time, dihitung ulang tiap 30 detik dan saat aturan berubah. */
     fun screenTimeState(): Flow<ScreenTimeState> =
-        combine(observeRules(), settings.extraMinutes, settings.extraMinutesDate, ticker(TICK_MILLIS)) { rules, extra, extraDate, _ ->
+        combine(observeRules(), settings.extraMinutes, settings.extraMinutesDate, missionBoard, ticker(TICK_MILLIS)) { rules, extra, extraDate, board, _ ->
             val now = ZonedDateTime.now(WIB)
             val dayStart = now.toLocalDate().atStartOfDay(WIB)
             val usedSeconds = usageDao.sumDurationSeconds(
@@ -163,7 +190,8 @@ class KidsRepository @Inject constructor(
             )
             // Tambahan EXTEND_TIME hanya berlaku di hari (WIB) saat command dieksekusi
             val extraToday = if (extraDate == now.toLocalDate().toString()) extra else 0
-            ScreenTimeCalculator.calculate(rules, usedSeconds, now, extraToday)
+            val earned = board?.takeIf { it.date == now.toLocalDate().toString() }?.bonus ?: 0
+            ScreenTimeCalculator.calculate(rules, usedSeconds, now, extraToday + earned)
         }
 
     // ---- Usage ----
@@ -189,9 +217,9 @@ class KidsRepository @Inject constructor(
     }.also { handleAuthFailure(it) }
 
     /** Kirim ulang FCM token terbaru (mis. setelah Firebase aktif atau token berganti). */
-    suspend fun pushFcmToken(): Result<Unit> = safeCall {
+    suspend fun pushFcmToken(updated: String? = null): Result<Unit> = safeCall {
         if (FirebaseApp.getApps(context).isEmpty()) return@safeCall
-        val token = fetchFcmToken()
+        val token = updated ?: fetchFcmToken()
         if (token != FCM_PLACEHOLDER) api.updateFcmToken(UpdateFcmTokenRequest(token))
         Unit
     }

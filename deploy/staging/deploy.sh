@@ -19,6 +19,9 @@ compose=(docker compose -p kana-staging --env-file "$root/.env" -f "$dir/compose
 "${compose[@]}" config --quiet
 docker image inspect "kana-staging-api:$RELEASE" >/dev/null
 
+for f in access.sha version.json site/index.html site/beta/index.html apks/kana-{launcher,parent}.apk; do
+  test -s "$dir/beta/$f" || { echo "Distribusi beta tidak lengkap"; exit 1; }
+done
 # Periksa file sebagai user node di image sebelum migrasi.
 "${compose[@]}" run --rm --no-deps -T api node -e '
   try {
@@ -35,6 +38,8 @@ docker image inspect "kana-staging-api:$RELEASE" >/dev/null
 "${compose[@]}" up -d --no-deps --wait --wait-timeout 120 api
 curl -fsS --max-time 10 http://127.0.0.1:13999/health >/dev/null
 curl -fsS --max-time 10 http://127.0.0.1:13999/subscription/prices >/dev/null
+curl -fsS --max-time 10 http://127.0.0.1:13999/download/version > /dev/null
+curl -fsS --max-time 10 http://127.0.0.1:13999/beta/ > /dev/null
 curl -fsS --max-time 15 "https://$domain/health" | grep -q '"status":"ok"'
 ln -sfn "$dir" current
 printf 'Staging aktif %s\n' "$RELEASE"

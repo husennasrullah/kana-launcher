@@ -2701,6 +2701,64 @@
           "response": []
         }
       ]
+    },
+    {
+      "name": "Unduhan beta",
+      "item": [
+        {
+          "name": "version",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/download/version",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "kana-parent.apk",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/download/kana-parent.apk",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"code\":\"{{betaCode}}\"}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "kana-launcher.apk",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/download/kana-launcher.apk",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"code\":\"{{betaCode}}\"}"
+            }
+          },
+          "response": []
+        }
+      ]
     }
   ],
   "variable": [
