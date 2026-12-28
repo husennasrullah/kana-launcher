@@ -164,7 +164,7 @@ private fun ReviewScreen(initial: String) {
                 "remote", "paywall" -> RemoteControlScreen(RemoteControlUiState(loading = false, tier = if (screen == "paywall") SubscriptionTier.FREE else SubscriptionTier.PREMIUM,
                     history = listOf(RemoteCommandDto("cmd", CommandType.EXTEND_TIME, com.google.gson.JsonObject().apply { addProperty("minutes", 15) }, CommandStatus.EXECUTED, now.toString(), now.toString(), now.toString()))), back, {}, {}, {}, {}, { screen = "subscription" }, {})
                 "settings" -> SettingsScreen(SettingsUiState(false, ProfileDto("preview-parent", "ortu@example.com", "Ortu Uji", SubscriptionTier.FREE, null)), { _, done -> done() }, { _, _, done -> done() }, { _, done -> done() }, { screen = "subscription" }, {}, {}, {})
-                "subscription" -> SubscriptionScreen(SubscriptionUiState(false, SubscriptionStatusDto(SubscriptionTier.FREE, null, null)), back, {}, {}, {}, {})
+                "subscription" -> SubscriptionScreen(SubscriptionUiState(false, SubscriptionStatusDto(SubscriptionTier.FREE, null, null)), back, {}, {}, {}, {}, {})
                 "pairing", "pairing-expired" -> PairingScreen(
                     PairingUiState(false, "ABC123", now.plusSeconds(if (screen == "pairing-expired") -1 else 600)),
                     { screen = "pairing" }, back, back,

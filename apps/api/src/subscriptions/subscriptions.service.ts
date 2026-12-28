@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  NotFoundException,
   ServiceUnavailableException,
   Injectable,
   Logger,
@@ -97,6 +98,44 @@ export class SubscriptionsService {
       expiresAt: tier === SubscriptionTier.FREE ? null : user.subscriptionExpiresAt,
       subscription,
     };
+  }
+
+  /**
+   * Tukar kode coba gratis Premium. Hanya untuk akun Gratis dan sekali per akun.
+   * Kuota diklaim dengan satu UPDATE bersyarat supaya pemakaian bersamaan tidak melewati batas.
+   */
+  async redeemPromo(userId: string, rawCode: string) {
+    const code = rawCode.trim().toUpperCase();
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw(Prisma.sql`SELECT id FROM "users" WHERE id = ${userId} FOR UPDATE`);
+      const user = await tx.user.findUniqueOrThrow({
+        where: { id: userId },
+        select: { subscriptionTier: true, subscriptionExpiresAt: true },
+      });
+      const now = new Date();
+      if (effectiveTier(user.subscriptionTier, user.subscriptionExpiresAt, now) !== SubscriptionTier.FREE) {
+        throw new ConflictException('Kode coba gratis hanya untuk akun Gratis.');
+      }
+      if (await tx.promoRedemption.findUnique({ where: { userId }, select: { id: true } })) {
+        throw new ConflictException('Akun ini sudah pernah memakai kode coba gratis.');
+      }
+      const promo = await tx.promoCode.findUnique({ where: { code } });
+      if (!promo) throw new NotFoundException('Kode tidak dikenali.');
+      if (promo.expiresAt && promo.expiresAt <= now) throw new BadRequestException('Kode sudah kedaluwarsa.');
+
+      const claimed = await tx.$executeRaw(Prisma.sql`
+        UPDATE "promo_codes" SET "redeemedCount" = "redeemedCount" + 1
+        WHERE id = ${promo.id} AND "redeemedCount" < quota`);
+      if (claimed === 0) throw new ConflictException('Kuota kode sudah habis.');
+
+      const expiresAt = new Date(now.getTime() + promo.durationDays * 24 * 60 * 60 * 1000);
+      await tx.promoRedemption.create({ data: { promoCodeId: promo.id, userId } });
+      await tx.user.update({
+        where: { id: userId },
+        data: { subscriptionTier: SubscriptionTier.PREMIUM, subscriptionExpiresAt: expiresAt },
+      });
+      return { tier: SubscriptionTier.PREMIUM, expiresAt };
+    });
   }
 
   /**

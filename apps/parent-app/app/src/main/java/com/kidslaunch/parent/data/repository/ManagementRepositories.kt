@@ -63,6 +63,11 @@ class ScreenTimeRepository @Inject constructor(private val api: ApiService) {
 @Singleton
 class SubscriptionRepository @Inject constructor(private val api: ApiService) {
     suspend fun getStatus(): Result<SubscriptionStatusDto> = apiCall { api.getSubscription().requireData() }
+
+    suspend fun redeem(code: String): Result<Unit> = apiCall {
+        api.redeemPromo(com.kidslaunch.parent.data.remote.dto.RedeemPromoRequest(code.trim()))
+        Unit
+    }
 }
 
 @Singleton

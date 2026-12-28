@@ -17,7 +17,9 @@ import { Request } from 'express';
 import { AuthUser } from '../auth/auth.types';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../common/guards/jwt.guard';
+import { RateLimit } from '../common/rate-limit/rate-limit.decorator';
 import { CreateSubscriptionDto } from './dto/create-subscription.dto';
+import { RedeemPromoDto } from './dto/redeem-promo.dto';
 import { SubscriptionsService } from './subscriptions.service';
 
 @ApiTags('Subscriptions')
@@ -47,6 +49,15 @@ export class SubscriptionsController {
   @ApiOperation({ summary: 'Buat pembayaran QRIS SumoPod; buka redirectUrl di WebView' })
   create(@CurrentUser() user: AuthUser, @Body() dto: CreateSubscriptionDto) {
     return this.subscriptions.createTransaction(user, dto.plan, dto.expectedPrice);
+  }
+
+  @Post('redeem')
+  @RateLimit({ by: 'ip', limit: 10, windowSeconds: 600 })
+  @ApiBearerAuth('JWT')
+  @UseGuards(JwtAuthGuard)
+  @ApiOperation({ summary: 'Tukar kode coba gratis Premium (7 hari, sekali per akun)' })
+  redeem(@CurrentUser() user: AuthUser, @Body() dto: RedeemPromoDto) {
+    return this.subscriptions.redeemPromo(user.id, dto.code);
   }
 
   /**

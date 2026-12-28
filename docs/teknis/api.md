@@ -61,6 +61,7 @@ Auth: **–** tanpa token, **Ortu** access token orang tua, **Anak** device toke
 | GET | `/subscription/prices` | – | Harga 30 hari |
 | GET | `/subscription` | Ortu | Paket aktif dan harga |
 | POST | `/subscription/create` | Ortu | Buat pembayaran, 409 bila `expectedPrice` berbeda |
+| POST | `/subscription/redeem` | Ortu | Tukar kode coba gratis: Premium 7 hari, sekali per akun, hanya akun Gratis. Body `{ "code" }`. 404 tidak dikenal, 400 kedaluwarsa, 409 sudah berbayar, sudah pernah, atau kuota habis. Batas 10 per 10 menit per IP |
 | POST | `/subscription/webhook` | Signature | Dipanggil SumoPod |
 
 ## Pengiriman ulang laporan

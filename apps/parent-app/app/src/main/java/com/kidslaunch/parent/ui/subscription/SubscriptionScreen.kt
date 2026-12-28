@@ -10,7 +10,10 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -40,6 +43,7 @@ fun SubscriptionScreen(
     onUpgrade: (SubscriptionTier) -> Unit,
     onPaymentClosed: () -> Unit,
     onRetry: () -> Unit,
+    onRedeem: (String) -> Unit,
     onMessageShown: () -> Unit,
 ) {
     val snackbar = remember { SnackbarHostState() }
@@ -94,6 +98,7 @@ fun SubscriptionScreen(
                         onUpgrade = { onUpgrade(plan) },
                     )
                 }
+                if (status.tier == SubscriptionTier.FREE) PromoCard(state.redeeming, onRedeem)
                 Text(
                     "Pembayaran memakai QRIS lewat SumoPod. Paket aktif otomatis setelah pembayaran dikonfirmasi. Memperpanjang paket yang sama menambah 30 hari.",
                     style = MaterialTheme.typography.bodySmall,
@@ -103,6 +108,26 @@ fun SubscriptionScreen(
         }
     }
     state.paymentUrl?.let { url -> PaymentDialog(url, state.paymentAmount ?: 0, onPaymentClosed) }
+}
+
+@Composable
+private fun PromoCard(redeeming: Boolean, onRedeem: (String) -> Unit) {
+    var code by remember { mutableStateOf("") }
+    ParentCard {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Punya kode coba gratis?", style = MaterialTheme.typography.titleMedium)
+            Text("Masukkan kodenya untuk mencoba Premium 7 hari. Satu akun hanya bisa memakai satu kali.",
+                style = MaterialTheme.typography.bodySmall, color = ParentColors.TextMuted)
+            OutlinedTextField(
+                code, { code = it }, label = { Text("Kode coba gratis") }, singleLine = true,
+                enabled = !redeeming, modifier = Modifier.fillMaxWidth(),
+            )
+            ParentButton(onClick = { onRedeem(code) }, enabled = !redeeming && code.isNotBlank(),
+                modifier = Modifier.fillMaxWidth(), tone = ButtonTone.Dark) {
+                if (redeeming) ButtonSpinner() else Text("Pakai kode")
+            }
+        }
+    }
 }
 
 @Composable

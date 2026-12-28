@@ -1987,6 +1987,55 @@
           "response": []
         },
         {
+          "name": "Tukar kode coba gratis",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/subscription/redeem",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "subscription",
+                "redeem"
+              ]
+            },
+            "description": "Premium 7 hari untuk akun Gratis, sekali per akun. Kode dibuat lewat SQL (lihat docs/panduan/kode-coba-gratis.md). Error: 404 kode tidak dikenal, 400 kedaluwarsa, 409 akun sudah berbayar, sudah pernah memakai kode, atau kuota habis.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"KANA-COBA\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
           "name": "Webhook pembayaran (simulasi)",
           "event": [
             {

@@ -190,6 +190,8 @@ data class SubscriptionStatusDto(
 
 data class CreateSubscriptionRequest(val plan: String, val expectedPrice: Long)
 
+data class RedeemPromoRequest(val code: String)
+
 data class CreateSubscriptionResponse(
     val orderId: String,
     val plan: String,

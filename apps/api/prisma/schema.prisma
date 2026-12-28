@@ -67,6 +67,7 @@ enum UsageEventType {
 // ============================================================
 
 model User {
+  promoRedemption PromoRedemption?
   sharedAccess DeviceMember[]
   claims FamilyInvite[]
   activities FamilyActivity[]
@@ -236,6 +237,34 @@ model Subscription {
 
   @@index([userId, status])
   @@map("subscriptions")
+}
+
+// Kode coba gratis Premium. Satu kode bisa dipakai banyak akun sampai `quota`; satu akun hanya sekali.
+model PromoCode {
+  id            String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  code          String   @unique // huruf besar
+  durationDays  Int      @default(7)
+  quota         Int
+  redeemedCount Int      @default(0)
+  expiresAt     DateTime?
+  createdAt     DateTime @default(now())
+
+  redemptions PromoRedemption[]
+
+  @@map("promo_codes")
+}
+
+model PromoRedemption {
+  id          String   @id @default(uuid())
+  promoCodeId String
+  userId      String   @unique
+  createdAt   DateTime @default(now())
+
+  promoCode PromoCode @relation(fields: [promoCodeId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([promoCodeId])
+  @@map("promo_redemptions")
 }
 
 model PairingCode {

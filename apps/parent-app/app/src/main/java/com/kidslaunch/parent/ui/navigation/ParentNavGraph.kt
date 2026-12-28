@@ -261,6 +261,7 @@ fun ParentNavGraph(loggedIn: Boolean) {
                     onUpgrade = vm::upgrade,
                     onPaymentClosed = vm::paymentClosed,
                     onRetry = vm::load,
+                    onRedeem = vm::redeem,
                     onMessageShown = vm::messageShown,
                 )
             }

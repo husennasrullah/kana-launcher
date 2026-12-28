@@ -17,6 +17,7 @@ import com.kidslaunch.parent.data.remote.dto.FcmTokenRequest
 import com.kidslaunch.parent.data.remote.dto.LoginRequest
 import com.kidslaunch.parent.data.remote.dto.PairingCodeDto
 import com.kidslaunch.parent.data.remote.dto.ProfileDto
+import com.kidslaunch.parent.data.remote.dto.RedeemPromoRequest
 import com.kidslaunch.parent.data.remote.dto.RefreshRequest
 import com.kidslaunch.parent.data.remote.dto.RegisterRequest
 import com.kidslaunch.parent.data.remote.dto.RemoteCommandDto
@@ -196,4 +197,7 @@ interface ApiService {
 
     @POST("subscription/create")
     suspend fun createSubscription(@Body body: CreateSubscriptionRequest): ApiResponse<CreateSubscriptionResponse>
+
+    @POST("subscription/redeem")
+    suspend fun redeemPromo(@Body body: RedeemPromoRequest): ApiResponse<Any?>
 }

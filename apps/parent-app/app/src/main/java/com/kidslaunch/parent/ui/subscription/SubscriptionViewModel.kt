@@ -28,6 +28,7 @@ data class SubscriptionUiState(
     val paymentAmount: Long? = null,
     /** True selama app menunggu webhook pembayaran mengaktifkan paket. */
     val verifying: Boolean = false,
+    val redeeming: Boolean = false,
     val message: String? = null,
     val error: String? = null,
 )
@@ -109,6 +110,22 @@ class SubscriptionViewModel @Inject constructor(
                     message = "Pembayaran belum terkonfirmasi. Jika sudah membayar, paket aktif otomatis setelah dikonfirmasi; tarik ulang halaman ini nanti.",
                 )
             }
+        }
+    }
+
+    fun redeem(code: String) {
+        if (_state.value.redeeming || code.isBlank()) return
+        _state.update { it.copy(redeeming = true, error = null, message = null) }
+        viewModelScope.launch {
+            subscriptions.redeem(code).fold(
+                onSuccess = {
+                    val updated = subscriptions.getStatus().getOrNull()
+                    _state.update {
+                        it.copy(redeeming = false, status = updated ?: it.status, message = "Premium 7 hari aktif. Selamat mencoba!")
+                    }
+                },
+                onFailure = { e -> _state.update { it.copy(redeeming = false, error = e.message) } },
+            )
         }
     }
 
