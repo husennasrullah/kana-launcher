@@ -2,12 +2,27 @@
 
 Diperbarui 29 Desember 2026. Fitur inti sudah ada di kode. Fokus berikutnya adalah keandalan perintah dan laporan, uji di perangkat nyata, persiapan rilis, dan beberapa keputusan pemilik. Riwayat pekerjaan ada di [arsip sub-task](riwayat-sub-task.md).
 
+## Tampilan Kana Parent 29 Desember 2026
+
+- [x] Build debug staging kedua aplikasi berhasil. Hasil unit test 49 Parent dan 98 Launcher lulus (hasil Launcher digunakan kembali oleh Gradle). APK dipasang dengan `-r` pada Vivo V2248 dan emulator Android 17. SHA-256 masing-masing APK terpasang cocok dengan hasil lokal.
+- [x] Pusatkan tampilan sukses dengan ilustrasi dua HP. Beranda setiap anak memiliki empat pintasan dan akses laporan dari kartu aktivitas.
+- [x] Hapus emoji tangan dari sapaan beranda, termasuk saat nama akun kosong.
+- [x] Ganti ikon telepon dengan ilustrasi keluarga saat HP anak belum terhubung. Tambahkan ilustrasi vektor untuk notifikasi, laporan, dan daftar aplikasi kosong.
+- [x] Seragamkan kartu dan latar di 16 layar, termasuk pintasan beranda, kontrol jarak jauh, dan riwayat perintah. Build debug dan 49 unit test lulus.
+- [x] APK debug Kana Parent 0.1.0 terpasang dengan `-r` di Vivo V2248 pada 29 Desember 2026 pukul 14.36 WIB.
+- [ ] Tinjau tampilan di HP, termasuk kontras latar, susunan tombol dengan teks besar, dan status saat mengirim perintah.
+
+## Kana Launcher 29 Desember 2026
+
+- [x] Di emulator Android 17, panel Misi hari ini menampilkan satu misi sesuai jadwal Selasa setelah diketuk. Pengajuan dan persetujuan belum diuji.
+
+- [x] Recent Apps Quickstep tetap kembali ke beranda tanpa laporan pelanggaran. Build debug dan 98 unit test lulus. Diuji di emulator Android 17, belum di HP fisik.
+
 ## Uji staging 28 Desember 2026
 
 - [x] Build APK staging dan pasang dengan `-r`. Pendaftaran di Kana Parent pada Vivo V2248, pembuatan kode dan koneksi ke Kana Launcher pada emulator Android 17 berhasil. Nama emulator tampil di halaman pengaturan anak. Setup PIN, akses penggunaan, Aksesibilitas dan Home dilakukan hanya di emulator.
 - [x] Akun uji Premium staging 30 hari. Calendar yang diizinkan bisa dibuka dan pemakaian muncul di Vivo. Kunci, buka kunci dan tambah 15 menit dikonfirmasi di Kana Parent.
 - [x] Pisahkan pengambilan perintah dari pembaruan aturan. Emulator menerima dua sinyal FCM uji tanpa perintah. Sinyal kedua teramati dalam 912 ms sejak awal SSH pada jam laptop. Saat layar aktif, log menunjukkan pengambilan cadangan sekitar 5 detik.
-- [ ] Selidiki keterlambatan FCM di dua HP fisik. Ketiga pesan tiba bersamaan pukul 14.38.06 WIB setelah eksekusi lewat polling. Jeda eksekusi masing-masing 4,5 detik, 18 detik dan 10 menit 59 detik. Ulangi di dua HP fisik.
 
 ## Uji yang belum selesai
 
@@ -21,6 +36,8 @@ Diperbarui 29 Desember 2026. Fitur inti sudah ada di kode. Fokus berikutnya adal
 - [ ] TalkBack dan tablet (34).
 
 ## Staging backend
+
+- [x] 29 Desember 2026. Batas akses VPS dan alur deploy melalui GitHub Actions dicatat di [aturan kerja](../../AGENTS.md).
 
 - [x] 29 Desember 2026. Ikon Android dipakai di halaman beta. Pratinjau beranda tanpa nama sudah tayang di staging. Tiga gambar lama dihapus dari situs dan rilis cadangan. Ketiga URL lama mengembalikan HTTP 404. Tampilan lokal diperiksa di Chrome pada lebar 390 dan 1280 piksel.
 

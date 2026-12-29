@@ -24,7 +24,7 @@ fun MissionScreen(
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var confirm by remember { mutableStateOf<MissionItem?>(null) }
     var archive by remember { mutableStateOf<MissionTemplate?>(null) }
-    Scaffold(topBar = { ParentTopBar("Misi & hadiah", back) }) { inset ->
+    ParentScaffold(topBar = { ParentTopBar("Misi & hadiah", back) }) { inset ->
         Column(Modifier.fillMaxSize().padding(inset).imePadding().verticalScroll(rememberScrollState()).padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             val board = state.board

@@ -157,6 +157,19 @@ class EnforcementPolicyTest {
         EnforcementPolicy.decide(fg, own, allowed, locked, parent)
 
     @Test
+    fun quickstepRecents_returnsHomeWithoutReportingOnlyForKnownComponents() {
+        val recents = "com.android.quickstep.RecentsActivity"
+        fun checkActivity(pkg: String, cls: String?) =
+            EnforcementPolicy.decide(pkg, own, allowed, false, false, foregroundClass = cls)
+        for (pkg in listOf("com.google.android.apps.nexuslauncher", "com.android.launcher3")) {
+            assertEquals(EnforcementDecision.BringHome(false), checkActivity(pkg, recents))
+            assertEquals(EnforcementDecision.BringHome(true), checkActivity(pkg, "com.android.launcher3.Launcher"))
+            assertEquals(EnforcementDecision.BringHome(true), checkActivity(pkg, null))
+        }
+        assertEquals(EnforcementDecision.BringHome(true), checkActivity("com.other", recents))
+    }
+
+    @Test
     fun noForegroundApp_isAllowed() {
         assertEquals(EnforcementDecision.Allow, decide(null))
     }

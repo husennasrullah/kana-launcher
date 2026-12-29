@@ -23,6 +23,9 @@ object ForegroundAppDetector {
         return mode == AppOpsManager.MODE_ALLOWED
     }
 
+    val currentClassName: String?
+        @Synchronized get() = tracker.className
+
     @Synchronized
     fun isEmergencyForeground(context: Context): Boolean {
         val pkg = tracker.packageName ?: return false

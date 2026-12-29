@@ -38,7 +38,7 @@ class AppProtectionService : AccessibilityService() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var policy: Policy? = null
-    private var foreground: String? = null
+    private var foreground: ComponentName? = null
     private var lastHomeAttempt = -RETRY_MILLIS
     private var lastReport: Pair<String, Long>? = null
     private val reporter by lazy { BlockedAttemptReporter(scope) { repository.reportBlockedAttempt(it) } }
@@ -82,8 +82,8 @@ class AppProtectionService : AccessibilityService() {
             // Known package without such an activity: a dialog or popup. Hidden package: decide by class name.
             if (isPackageVisible(pkg) || !looksLikeActivityOfHiddenPackage(cls)) return
         }
-        foreground = pkg
-        enforce(component)
+        foreground = component
+        enforce()
     }
 
     private fun isPackageVisible(pkg: String): Boolean = try {
@@ -91,18 +91,19 @@ class AppProtectionService : AccessibilityService() {
         true
     } catch (_: PackageManager.NameNotFoundException) { false }
 
-    private fun enforce(component: ComponentName? = null) {
+    private fun enforce() {
         val state = policy ?: return // Wait for local cached rules; never use an uninitialized empty whitelist.
         if (!state.enabled || !getSystemService(PowerManager::class.java).isInteractive ||
             getSystemService(KeyguardManager::class.java).isKeyguardLocked) return
-        val pkg = foreground ?: return
+        val component = foreground ?: return
+        val pkg = component.packageName
         // Preserve the system emergency-dial activity, including OEM implementations.
-        if (component != null && EmergencyActivity.matches(this, component)) {
+        if (EmergencyActivity.matches(this, component)) {
             foreground = null
             return
         }
         val decision = EnforcementPolicy.decide(pkg, packageName, state.allowed, state.locked,
-            ParentSession.isActive, state.limited)
+            ParentSession.isActive, state.limited, component.className)
         if (decision !is EnforcementDecision.BringHome) return
         val now = SystemClock.elapsedRealtime()
         if (now - lastHomeAttempt < RETRY_MILLIS) return

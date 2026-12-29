@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import com.kidslaunch.parent.domain.availableInstalledApps
 import com.kidslaunch.parent.domain.parseInstant
 import com.kidslaunch.parent.domain.timeAgo
+import com.kidslaunch.parent.R
 import com.kidslaunch.parent.ui.common.*
 import com.kidslaunch.parent.ui.theme.ParentColors
 import java.time.Instant
@@ -38,7 +39,7 @@ fun AddAppScreen(
         }
     }
     val available = availableInstalledApps(state.apps, state.existing, query)
-    Scaffold(topBar = { ParentTopBar("Tambah aplikasi", onBack) }, snackbarHost = { SnackbarHost(snackbar) }) { padding ->
+    ParentScaffold(topBar = { ParentTopBar("Tambah aplikasi", onBack) }, snackbarHost = { SnackbarHost(snackbar) }) { padding ->
         if (state.loading) FullScreenLoading(Modifier.padding(padding))
         else LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item { SectionIntro("Aplikasi di HP anak", "Pilih dari aplikasi yang benar-benar terpasang dan bisa dibuka di perangkat anak.") }
@@ -55,8 +56,7 @@ fun AddAppScreen(
             }
             if (state.syncedAt == null) {
                 item {
-                    EmptyPanel("Menunggu HP anak", "Buka Kana Launcher di HP anak dan pastikan tersambung internet. Tunggu sebentar, lalu ketuk Muat ulang.",
-                        icon = Icons.Default.Phone)
+                    EmptyPanel("Menunggu HP anak", "Buka Kana Launcher di HP anak dan pastikan tersambung internet. Tunggu sebentar, lalu ketuk Muat ulang.")
                 }
             } else {
                 item { OutlinedTextField(query, { query = it }, label = { Text("Cari aplikasi") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
@@ -65,7 +65,8 @@ fun AddAppScreen(
                 item { Text("${available.size} aplikasi tersedia · ${state.existing.size} sudah dipilih", style = MaterialTheme.typography.labelMedium, color = ParentColors.TextMuted) }
                 if (available.isEmpty()) item {
                     EmptyPanel(if (query.isNotBlank()) "Aplikasi tidak ditemukan" else if (state.apps.isEmpty()) "Belum ada aplikasi yang bisa dibuka" else "Semua aplikasi sudah dipilih",
-                        if (query.isNotBlank()) "Coba nama aplikasi atau kata pencarian lain." else "Pasang aplikasi baru di HP anak, lalu ketuk Muat ulang.")
+                        if (query.isNotBlank()) "Coba nama aplikasi atau kata pencarian lain." else "Pasang aplikasi baru di HP anak, lalu ketuk Muat ulang.",
+                        illustration = R.drawable.empty_apps)
                 }
                 items(available, key = { it.packageName }) { app ->
                     ParentCard(contentPadding = PaddingValues(14.dp)) {

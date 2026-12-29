@@ -157,6 +157,9 @@ fun ParentNavGraph(loggedIn: Boolean) {
                     onRetry = vm::retry,
                     onOpenSchedule = { navController.navigate(Screen.ScreenTime.route(it)) },
                     onOpenApps = { navController.navigate(Screen.Whitelist.route(it)) },
+                    onOpenRemote = { navController.navigate(Screen.RemoteControl.route(it)) },
+                    onOpenMissions = { navController.navigate(Screen.Missions.route(it)) },
+                    onOpenReport = { navController.navigate(Screen.DeviceReport.route(it)) },
                     parentName = parentName,
                     onNotifications = { navController.navigate(Screen.Notifications.route) },
                 )

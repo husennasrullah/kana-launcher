@@ -3,7 +3,6 @@ package com.kidslaunch.parent.ui.screentime
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.*
@@ -42,7 +41,7 @@ fun ScreenTimeScreen(
         }
     }
 
-    Scaffold(
+    ParentScaffold(
         topBar = {
             ParentTopBar("Jadwal & batas waktu", onBack)
         },
@@ -90,12 +89,12 @@ private fun DayCard(day: Int, rule: ScreenTimeRuleDto?, onClick: () -> Unit) {
         Modifier.fillMaxWidth(), onClick = onClick,
         color = if (today) ParentColors.Night else ParentColors.Card,
     ) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 12.dp, vertical = 8.dp),
+        Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 14.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
-            Surface(shape = RoundedCornerShape(13.dp),
+            Surface(shape = MaterialTheme.shapes.small,
                 color = if (today) ParentColors.Accent else if (rule != null) ParentColors.Sky else ParentColors.Butter) {
                 Text(dayName.take(3), Modifier.semantics { contentDescription = dayName }
-                    .padding(horizontal = 9.dp, vertical = 6.dp),
+                    .padding(horizontal = 10.dp, vertical = 10.dp),
                     style = MaterialTheme.typography.labelMedium, color = ParentColors.Ink)
             }
             Box(Modifier.weight(1f)) {

@@ -1,5 +1,6 @@
 package com.kidslaunch.parent.ui.auth
 
+import com.kidslaunch.parent.ui.common.ParentScaffold
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
@@ -42,7 +43,7 @@ fun LoginScreen(
         }
     }
 
-    Scaffold(snackbarHost = { SnackbarHost(snackbar) }) { padding ->
+    ParentScaffold(snackbarHost = { SnackbarHost(snackbar) }) { padding ->
         BoxWithConstraints(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) {
             val viewportHeight = maxHeight
             LoginWave(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(45.dp))

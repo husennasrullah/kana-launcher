@@ -4,7 +4,8 @@ import com.kidslaunch.parent.ui.common.ParentTopBar
 import androidx.compose.material3.*
 import androidx.compose.material.icons.filled.MoreVert
 import com.kidslaunch.parent.ui.common.*
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,7 +29,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -75,7 +75,7 @@ fun DevicesScreen(
         }
     }
 
-    Scaffold(
+    ParentScaffold(
         topBar = { Column { ParentTopBar("Anak & perangkat"); TextButton(onClick = onFamily, modifier = Modifier.padding(horizontal = 12.dp)) { Text("Akses keluarga") } } },
         snackbarHost = { SnackbarHost(snackbar) },
 
@@ -85,16 +85,22 @@ fun DevicesScreen(
                 state.loading -> FullScreenLoading()
                 state.devices.isEmpty() && state.error != null -> ErrorState(state.error, onRetry)
                 state.devices.isEmpty() -> Column(
-                    Modifier.fillMaxSize().padding(32.dp),
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally,
-                ) { EmptyPanel("Belum ada perangkat", "Hubungkan HP anak untuk mulai mendampingi aktivitas digitalnya.", actionLabel = "Hubungkan anak", onAction = onAdd) }
+                ) {
+                    EmptyPanel(
+                        "Belum ada HP anak yang terhubung",
+                        "Buat kode di sini, lalu masukkan di Kana Launcher di HP anak.",
+                        actionLabel = "Hubungkan HP anak", onAction = onAdd,
+                    )
+                }
                 else -> {
                     val now = remember(state.devices) { Instant.now() }
                     LazyColumn(contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 100.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         item { SectionIntro("Terhubung dengan keluarga", "Kelola perangkat dan pengaturan setiap anak.") }
                         items(state.devices, key = { it.id }) { device ->
-                            ParentSurface(Modifier.fillMaxWidth(), onClick = { onOpen(device.id) }, shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp)) {
+                            ParentSurface(Modifier.fillMaxWidth(), onClick = { onOpen(device.id) }) {
                                 Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                     InitialBadge(device.deviceName, androidx.compose.ui.Modifier.size(52.dp))
                                     Column(Modifier.weight(1f)) {

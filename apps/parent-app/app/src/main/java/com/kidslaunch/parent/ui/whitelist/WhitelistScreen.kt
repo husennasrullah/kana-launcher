@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.kidslaunch.parent.data.remote.dto.WhitelistedAppDto
 import com.kidslaunch.parent.domain.FREE_MAX_APPS
+import com.kidslaunch.parent.R
 import com.kidslaunch.parent.ui.common.*
 import com.kidslaunch.parent.ui.theme.ParentColors
 import com.kidslaunch.shared.AppCategory
@@ -57,7 +58,7 @@ fun WhitelistScreen(
         }
     }
 
-    Scaffold(
+    ParentScaffold(
         topBar = {
             ParentTopBar("Aplikasi yang diizinkan", onBack)
         },
@@ -82,7 +83,7 @@ fun WhitelistScreen(
                     item { SectionIntro("Ruang digital pilihanmu", "Pilih aplikasi yang boleh dibuka anak.") }
                     if (state.atLimit) item { UpgradeBanner(onUpgrade) }
                     if (state.apps.isEmpty()) {
-                        item { EmptyPanel("Pilih aplikasi pertama", "Tambahkan aplikasi yang ingin kamu izinkan di HP anak.", actionLabel = "Tambah aplikasi", onAction = onAdd) }
+                        item { EmptyPanel("Pilih aplikasi pertama", "Tambahkan aplikasi yang ingin kamu izinkan di HP anak.", illustration = R.drawable.empty_apps, actionLabel = "Tambah aplikasi", onAction = onAdd) }
                     }
                     items(state.apps, key = { it.id }) { app ->
                         AppRow(app, state.icons[app.packageName], enabled = !state.busy, onToggle = { onToggle(app, it) }, onPickCategory = { pickingCategory = app }, onLimit = { editingLimit = app }, onDelete = { pendingDelete = app })

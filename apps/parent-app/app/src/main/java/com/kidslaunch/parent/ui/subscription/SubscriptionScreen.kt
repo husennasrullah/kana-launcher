@@ -54,7 +54,7 @@ fun SubscriptionScreen(
         }
     }
 
-    Scaffold(
+    ParentScaffold(
         topBar = {
             ParentTopBar("Paket langganan", onBack)
         },

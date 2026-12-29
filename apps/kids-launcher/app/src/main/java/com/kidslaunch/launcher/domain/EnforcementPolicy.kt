@@ -31,6 +31,7 @@ object EnforcementPolicy {
         locked: Boolean,
         parentSessionActive: Boolean,
         limitReachedPackages: Set<String> = emptySet(),
+        foregroundClass: String? = null,
     ): EnforcementDecision {
         if (foregroundPackage == null || parentSessionActive) return EnforcementDecision.Allow
         if (foregroundPackage == ownPackage || foregroundPackage in SYSTEM_ALLOWED) return EnforcementDecision.Allow
@@ -39,7 +40,12 @@ object EnforcementPolicy {
         if (foregroundPackage in allowedPackages && foregroundPackage in limitReachedPackages) {
             return EnforcementDecision.BringHome(reportAttempt = false)
         }
-        if (foregroundPackage !in allowedPackages) return EnforcementDecision.BringHome(reportAttempt = true)
+        if (foregroundPackage !in allowedPackages) {
+            // Quickstep menampilkan daftar aplikasi. Tetap pulangkan tanpa melaporkan navigasi sistem.
+            val recents = foregroundClass == "com.android.quickstep.RecentsActivity" &&
+                (foregroundPackage == "com.google.android.apps.nexuslauncher" || foregroundPackage == "com.android.launcher3")
+            return EnforcementDecision.BringHome(reportAttempt = !recents)
+        }
         return EnforcementDecision.Allow
     }
 }

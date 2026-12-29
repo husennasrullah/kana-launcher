@@ -5,8 +5,6 @@ import android.provider.Settings
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -15,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import com.kidslaunch.parent.data.remote.dto.ParentNotificationDto
 import com.kidslaunch.parent.domain.WIB
 import com.kidslaunch.parent.domain.parseInstant
+import com.kidslaunch.parent.R
 import com.kidslaunch.parent.ui.common.*
 import com.kidslaunch.parent.ui.theme.ParentColors
 import java.time.format.DateTimeFormatter
@@ -30,7 +29,7 @@ fun NotificationsScreen(
     onOpen: (ParentNotificationDto) -> Unit,
 ) {
     val context = LocalContext.current
-    Scaffold(topBar = { ParentTopBar("Notifikasi", onBack) }) { padding ->
+    ParentScaffold(topBar = { ParentTopBar("Notifikasi", onBack) }) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             when {
                 state.items == null && state.error != null -> ErrorState(state.error, onRetry)
@@ -42,7 +41,12 @@ fun NotificationsScreen(
                     state.error?.let { message -> item { Text(message, color = ParentColors.Red) } }
                     if (state.items.isEmpty()) {
                         item {
-                            EmptyPanel("Belum ada notifikasi", "Permintaan waktu dan aktivitas yang diblokir akan muncul di sini.", Icons.Default.Notifications)
+                            EmptyPanel(
+                                "Belum ada notifikasi",
+                                "Permintaan tambahan waktu dan kabar dari HP anak akan muncul di sini.",
+                                illustration = R.drawable.empty_inbox,
+                                modifier = Modifier.fillParentMaxHeight(),
+                            )
                         }
                     }
                     items(state.items, key = { it.id }) { notification ->

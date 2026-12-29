@@ -26,7 +26,7 @@ fun DeviceDetailScreen(
     onOpenReport: () -> Unit, onOpenRemote: () -> Unit,
     onOpenMissions: () -> Unit = {},
 ) {
-    Scaffold(topBar = { ParentTopBar(state.detail?.device?.deviceName ?: "Detail anak", onBack) }) { padding ->
+    ParentScaffold(topBar = { ParentTopBar(state.detail?.device?.deviceName ?: "Detail anak", onBack) }) { padding ->
         val detail = state.detail
         when {
             state.loading -> FullScreenLoading(Modifier.padding(padding))

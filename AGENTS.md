@@ -41,6 +41,8 @@ Panduan ini berlaku untuk semua agent (Codex, Claude Code, Bob, dan lainnya). Is
 10. Jangan menjalankan sub-agent kecuali diminta.
 11. **Komi (Kana Pet, K30) dijeda sejak 28 Desember 2026.** Komi dinonaktifkan sementara di Kana Launcher (`KOMI_ENABLED = false`). Pertahankan kode, aset, dan progres. Aktifkan kembali atau lanjutkan pengembangan hanya jika pemilik secara khusus meminta melanjutkan Komi.
 
+12. **Jangan mengerjakan perubahan aplikasi langsung di VPS.** Akses VPS hanya untuk konfigurasi yang diminta secara eksplisit oleh pemilik. Jangan mengedit, mengunggah, atau menghapus kode, aset, maupun berkas rilis aktif atau cadangan secara manual di VPS. Kerjakan dan uji perubahan di lokal. Saat diminta deploy ke staging, commit dan push ke branch `staging`, lalu verifikasi GitHub Actions. Jika push atau workflow gagal, laporkan kendalanya. Jangan beralih ke deploy manual.
+
 ## Aturan produk
 
 - **Batas paket ditegakkan di API.** Aplikasi Android hanya menampilkan UI sesuai respons server.

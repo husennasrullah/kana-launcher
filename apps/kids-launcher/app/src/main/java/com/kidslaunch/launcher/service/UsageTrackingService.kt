@@ -140,6 +140,7 @@ class UsageTrackingService : Service() {
             locked = locked,
             parentSessionActive = parentActive,
             limitReachedPackages = limitReachedPackages,
+            foregroundClass = ForegroundAppDetector.currentClassName,
         )
         if (decision is EnforcementDecision.BringHome) {
             bringHome()

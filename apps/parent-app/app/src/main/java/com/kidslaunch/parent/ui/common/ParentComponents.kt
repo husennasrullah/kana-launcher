@@ -41,7 +41,7 @@ import com.kidslaunch.parent.ui.theme.ParentColors
 fun ParentSurface(
     modifier: Modifier = Modifier,
     color: Color = ParentColors.Card,
-    shape: Shape = RoundedCornerShape(20.dp),
+    shape: Shape = MaterialTheme.shapes.large,
     brush: Brush? = null,
     borderColor: Color? = null,
     onClick: (() -> Unit)? = null,
@@ -49,10 +49,14 @@ fun ParentSurface(
     content: @Composable BoxScope.() -> Unit,
 ) {
     Box(
-        modifier.shadow(5.dp, shape, ambientColor = ParentColors.Ink.copy(alpha = .12f),
-            spotColor = ParentColors.Ink.copy(alpha = .19f))
+        modifier.shadow(3.dp, shape, ambientColor = ParentColors.Ink.copy(alpha = .12f),
+            spotColor = ParentColors.Ink.copy(alpha = .12f))
             .clip(shape)
-            .then(if (brush == null) Modifier.background(color) else Modifier.background(brush))
+            .then(when {
+                brush != null -> Modifier.background(brush)
+                color == ParentColors.Night -> Modifier.orbitBackground(night = true)
+                else -> Modifier.background(color)
+            })
             .then(if (borderColor != null) Modifier.border(1.dp, borderColor, shape) else Modifier)
             .then(if (onClick != null) Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick) else Modifier),
         propagateMinConstraints = true,
@@ -111,7 +115,7 @@ fun ButtonSpinner() = CircularProgressIndicator(Modifier.size(20.dp), strokeWidt
 @Composable
 fun ParentTopBar(title: String, onBack: (() -> Unit)? = null) {
     Row(
-        Modifier.fillMaxWidth().background(ParentColors.Paper)
+        Modifier.fillMaxWidth()
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
             .heightIn(min = 60.dp).padding(start = if (onBack == null) 20.dp else 12.dp, end = 20.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -150,7 +154,7 @@ fun ParentCard(
     modifier: Modifier = Modifier,
     color: Color = ParentColors.Card,
     onClick: (() -> Unit)? = null,
-    contentPadding: PaddingValues = PaddingValues(14.dp),
+    contentPadding: PaddingValues = PaddingValues(16.dp),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     ParentSurface(modifier.fillMaxWidth(), color = color, onClick = onClick) {
@@ -161,10 +165,9 @@ fun ParentCard(
 /** Blok navy malam untuk angka atau pesan terpenting di layar. */
 @Composable
 fun HeroCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
-    ParentSurface(modifier.fillMaxWidth(), color = ParentColors.Night, onClick = onClick,
-        brush = Brush.linearGradient(listOf(ParentColors.Night, Color(0xFF1B344C), Color(0xFF14283E)))) {
+    ParentSurface(modifier.fillMaxWidth(), color = ParentColors.Night, onClick = onClick) {
         CompositionLocalProvider(LocalContentColor provides ParentColors.Cream) {
-            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
+            Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
         }
     }
 }
@@ -178,7 +181,7 @@ fun Pill(text: String, modifier: Modifier = Modifier, container: Color = ParentC
 
 @Composable
 fun IconBadge(icon: ImageVector, modifier: Modifier = Modifier, tint: Color = ParentColors.Ink, container: Color = ParentColors.Peach) {
-    Surface(modifier.size(48.dp), shape = RoundedCornerShape(12.dp), color = container) {
+    Surface(modifier.size(48.dp), shape = MaterialTheme.shapes.small, color = container) {
         Box(contentAlignment = Alignment.Center) { Icon(icon, null, Modifier.fillMaxSize(.52f), tint = tint) }
     }
 }
@@ -216,11 +219,15 @@ fun AppIconBadge(name: String, icon: String?, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun EmptyPanel(title: String, description: String, icon: ImageVector = Icons.Default.Phone,
+fun EmptyPanel(title: String, description: String, @androidx.annotation.DrawableRes illustration: Int = R.drawable.family_tablet_login,
     actionLabel: String? = null, onAction: (() -> Unit)? = null, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        IconBadge(icon, Modifier.size(72.dp), container = ParentColors.Sky)
+    Column(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)) {
+        Image(
+            painter = painterResource(illustration), contentDescription = null,
+            modifier = Modifier.widthIn(max = 264.dp).fillMaxWidth().aspectRatio(1.5f),
+            contentScale = ContentScale.Fit,
+        )
         Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
         Text(description, color = ParentColors.TextMuted, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
         if (actionLabel != null && onAction != null) ParentButton(onClick = onAction, modifier = Modifier.padding(top = 6.dp)) { Text(actionLabel) }
@@ -232,13 +239,13 @@ fun EmptyPanel(title: String, description: String, icon: ImageVector = Icons.Def
 fun FeatureRow(icon: ImageVector, title: String, description: String, onClick: () -> Unit,
     modifier: Modifier = Modifier, container: Color = ParentColors.Peach) {
     ParentSurface(modifier.fillMaxWidth(), onClick = onClick) {
-        Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            IconBadge(icon, Modifier.size(40.dp), container = container)
+        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            IconBadge(icon, Modifier.size(44.dp), container = container)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(title, style = MaterialTheme.typography.titleMedium)
                 Text(description, style = MaterialTheme.typography.bodySmall, color = ParentColors.TextMuted)
             }
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = ParentColors.Ink)
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(20.dp), tint = ParentColors.TextMuted)
         }
     }
 }

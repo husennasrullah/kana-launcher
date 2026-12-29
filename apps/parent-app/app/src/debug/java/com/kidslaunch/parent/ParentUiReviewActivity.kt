@@ -38,6 +38,8 @@ import com.kidslaunch.parent.ui.settings.*
 import com.kidslaunch.parent.ui.subscription.*
 import com.kidslaunch.parent.ui.whitelist.*
 import com.kidslaunch.parent.ui.theme.*
+import com.kidslaunch.parent.ui.missions.MissionScreen
+import com.kidslaunch.parent.ui.missions.MissionState
 import com.kidslaunch.shared.*
 import java.time.Instant
 import java.time.LocalDate
@@ -136,10 +138,12 @@ private fun ReviewScreen(initial: String) {
                             ScreenTimeStatus(0, null), null),
                     )),
                     { screen = "detail" }, { screen = "pairing" }, {}, { screen = "schedule" }, { screen = "whitelist" },
+                    onOpenRemote = { screen = "remote" }, onOpenMissions = { screen = "missions" },
+                    onOpenReport = { screen = "report" },
                     parentName = "Ortu Uji", onNotifications = { screen = "notifications" },
                 )
-                "empty" -> DashboardScreen(DashboardUiState(loading = false), {}, { screen = "pairing" }, {}, { screen = "schedule" }, { screen = "whitelist" })
-                "error" -> DashboardScreen(DashboardUiState(loading = false, error = "Tidak bisa terhubung ke server. Cek koneksi internet."), {}, {}, {}, { screen = "schedule" }, { screen = "whitelist" })
+                "empty" -> DashboardScreen(DashboardUiState(loading = false), {}, { screen = "pairing" }, {}, { screen = "schedule" }, { screen = "whitelist" }, {}, {}, {})
+                "error" -> DashboardScreen(DashboardUiState(loading = false, error = "Tidak bisa terhubung ke server. Cek koneksi internet."), {}, {}, {}, { screen = "schedule" }, { screen = "whitelist" }, {}, {}, {})
                 "devices" -> DevicesScreen(DevicesUiState(false, listOf(child)), { screen = "detail" }, { screen = "pairing" }, { _, _ -> }, {}, {}, {})
                 "detail" -> DeviceDetailScreen(DeviceDetailUiState(false, detail), back, {}, { screen = "whitelist" }, { screen = "schedule" }, { screen = "report" }, { screen = "remote" })
                 "notifications" -> NotificationsScreen(
@@ -165,6 +169,16 @@ private fun ReviewScreen(initial: String) {
                     history = listOf(RemoteCommandDto("cmd", CommandType.EXTEND_TIME, com.google.gson.JsonObject().apply { addProperty("minutes", 15) }, CommandStatus.EXECUTED, now.toString(), now.toString(), now.toString()))), back, {}, {}, {}, {}, { screen = "subscription" }, {})
                 "settings" -> SettingsScreen(SettingsUiState(false, ProfileDto("preview-parent", "ortu@example.com", "Ortu Uji", SubscriptionTier.FREE, null)), { _, done -> done() }, { _, _, done -> done() }, { _, done -> done() }, { screen = "subscription" }, {}, {}, {})
                 "subscription" -> SubscriptionScreen(SubscriptionUiState(false, SubscriptionStatusDto(SubscriptionTier.FREE, null, null)), back, {}, {}, {}, {}, {})
+                "missions" -> MissionScreen(
+                    MissionState(board = MissionBoard(
+                        enabled = true, date = now.atZone(com.kidslaunch.parent.domain.WIB).toLocalDate().toString(),
+                        bonus = 0, stars = 0, items = emptyList(), templates = emptyList(), history = emptyList(),
+                        timeAvailable = true,
+                    )), back, {}, { _, _ -> }, {}, {},
+                )
+                "pairing-success" -> PairingScreen(
+                    PairingUiState(loading = false, pairedDeviceName = "HP anak"), {}, back, back,
+                )
                 "pairing", "pairing-expired" -> PairingScreen(
                     PairingUiState(false, "ABC123", now.plusSeconds(if (screen == "pairing-expired") -1 else 600)),
                     { screen = "pairing" }, back, back,

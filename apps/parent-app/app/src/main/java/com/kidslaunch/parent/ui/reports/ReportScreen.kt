@@ -22,6 +22,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.kidslaunch.parent.data.remote.dto.UsageDayDto
 import com.kidslaunch.parent.domain.*
+import com.kidslaunch.parent.R
 import com.kidslaunch.parent.ui.common.*
 import com.kidslaunch.parent.ui.theme.ParentColors
 import com.kidslaunch.shared.SubscriptionTier
@@ -61,16 +62,18 @@ fun ReportScreen(
     onRetry: () -> Unit,
 ) {
     var showAllApps by rememberSaveable(state.deviceId, state.range) { mutableStateOf(false) }
-    Scaffold(
+    ParentScaffold(
         topBar = {
             ParentTopBar(state.deviceName?.let { "Laporan · $it" } ?: "Laporan", onBack)
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             when {
-                noDevice -> Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-                    Text("Belum ada HP anak yang terhubung. Hubungkan dulu untuk melihat laporan.", textAlign = TextAlign.Center, color = ParentColors.TextMuted)
-                }
+                noDevice -> EmptyPanel(
+                    "Laporan aktivitas anak",
+                    "Hubungkan HP anak lewat tombol + untuk mulai melihat waktu layar dan aplikasi yang dipakai.",
+                    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).wrapContentHeight(),
+                )
                 else -> {
                     if (onBack == null && state.devices.size > 1) {
                         var expanded by remember { mutableStateOf(false) }
@@ -170,7 +173,7 @@ private fun ReportContent(
         }
 
         if (totalSeconds == 0L) {
-            EmptyPanel("Belum ada aktivitas tercatat", "Laporan akan terisi setelah HP anak dipakai dan terhubung ke internet.", icon = Icons.Default.DateRange)
+            EmptyPanel("Belum ada aktivitas tercatat", "Laporan akan terisi setelah HP anak dipakai dan terhubung ke internet.", illustration = R.drawable.empty_report)
             return@Column
         }
 

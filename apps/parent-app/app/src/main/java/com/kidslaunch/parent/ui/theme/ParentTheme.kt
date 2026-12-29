@@ -12,7 +12,7 @@ import androidx.compose.ui.unit.sp
 
 object ParentColors {
     val Paper = Color(0xFFFBF6F5)
-    val Card = Color(0xFFFFFCFC)
+    val Card = Color.White
     val Night = Color(0xFF162D44)
     val NightRaised = Color(0xFF38506A)
     val Cream = Color(0xFFFFFCFE)

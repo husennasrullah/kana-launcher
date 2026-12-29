@@ -1,5 +1,6 @@
 package com.kidslaunch.parent.ui.family
 
+import com.kidslaunch.parent.ui.common.ParentScaffold
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
@@ -13,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import com.kidslaunch.parent.data.remote.dto.*
 import com.kidslaunch.parent.data.repository.FamilyAction as Action
 import com.kidslaunch.parent.data.repository.FamilyPage
+import com.kidslaunch.parent.ui.common.ParentCard
 import com.kidslaunch.parent.ui.common.ParentTopBar
 import com.kidslaunch.shared.*
 import java.time.Instant
@@ -29,11 +31,9 @@ private fun stamp(raw: String) = Instant.parse(raw).atZone(ZoneId.of("Asia/Jakar
 
 @Composable
 private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
-    OutlinedCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            content()
-        }
+    ParentCard {
+        Text(title, style = MaterialTheme.typography.titleMedium)
+        content()
     }
 }
 
@@ -43,7 +43,7 @@ fun FamilyScreen(state: FamilyState, select: (String?) -> Unit, send: (Action) -
     val device = page.device
     val back = { if (device == null) exit() else select(null) }
     BackHandler(onBack = back)
-    Scaffold(topBar = { ParentTopBar(device?.deviceName ?: "Akses keluarga", back) }) { padding ->
+    ParentScaffold(topBar = { ParentTopBar(device?.deviceName ?: "Akses keluarga", back) }) { padding ->
         key(device?.id) {
             Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {

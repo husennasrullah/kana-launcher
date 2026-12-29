@@ -2,23 +2,24 @@
 
 ![Delapan layar Kana Parent](tangkapan-layar/kana-parent-delapan-layar.jpg)
 
-Tangkapan memakai data contoh. Setelah itu menu bawah diubah menjadi navy mengambang dan ukuran teks diperkecil, seperti pada [empat tab terbaru](tangkapan-layar/kana-parent-empat-tab.jpg).
+Tangkapan memakai data contoh. Gambar di atas dan [empat tab](tangkapan-layar/kana-parent-empat-tab.jpg) mendahului pembaruan kartu dan latar 29 Desember 2026.
 
 ## Keputusan yang berlaku
 
 - **Acuan:** [referensi dari pemilik](referensi/kana-parent-referensi.png). Tema hitam, teal, dan kartu bergaris dari revisi lama sudah tidak dipakai.
-- **Warna:** latar putih hangat, kartu navy sebagai pusat perhatian, dan aksen oranye.
+- **Latar:** `ParentScaffold` memakai gradasi hangat dan motif orbit di tepi layar. Motif yang sama muncul pada kartu navy.
+- **Kartu:** `HeroCard` untuk informasi utama, `ParentCard` untuk isi dan daftar, `FeatureRow` untuk navigasi, dan `ActionCard` untuk pintasan. `ActionPair` menumpuk dua tindakan saat ruang teks sempit.
 - **Navigasi:** Beranda, Anak, tombol tambah oranye, Laporan, dan Akun.
 - **Beranda:** sapaan memakai nama akun. Tampilkan "terakhir aktif", bukan status online. Lonceng membuka pusat notifikasi.
 - **Laporan:** hari ini memakai batang per aplikasi, sedangkan 7 dan 30 hari memakai grafik harian. Ajakan upgrade hanya untuk paket Gratis.
-- **Kontrol jarak jauh:** "Sudah dijalankan" hanya muncul setelah HP anak mengonfirmasi.
+- **Kontrol jarak jauh:** Kunci HP dan Buka kunci berbagi satu panel navy. Kirim pesan dan Tambah waktu mengikuti gaya pintasan beranda. Riwayat memakai teks status dan titik warna. "Sudah dijalankan" hanya muncul setelah HP anak mengonfirmasi.
 - **Ikon aplikasi:** memakai ikon dari HP anak, dengan huruf awal bila ikon belum ada.
 
 Komponen bersama ada di `ui/common/ParentComponents.kt` dan `ui/common/ParentNavigationBar.kt`. Dialog masih memakai gaya Material yang diwarnai tema.
 
 ## Aset
 
-Semua ilustrasi dibuat dengan ImageGen, dibundel di `apps/parent-app/app/src/main/res/drawable-nodpi/`, dan memakai latar transparan.
+Ilustrasi keluarga dibuat dengan ImageGen dan disimpan di `apps/parent-app/app/src/main/res/drawable-nodpi/`. Saat HP anak belum terhubung, `EmptyPanel` memakai `family_tablet_login`. Ilustrasi untuk daftar aplikasi, notifikasi, dan laporan kosong dibuat sebagai vektor Android di `res/drawable/empty_*.xml`.
 
 <details>
 <summary>Prompt ilustrasi login: family_tablet_login.png</summary>

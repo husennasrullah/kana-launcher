@@ -1,5 +1,9 @@
 package com.kidslaunch.parent.ui.pairing
 
+import com.kidslaunch.parent.ui.common.ParentScaffold
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import com.kidslaunch.parent.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -37,18 +41,28 @@ fun PairingScreen(
     onBack: () -> Unit,
     onDone: () -> Unit,
 ) {
-    Scaffold(topBar = { ParentTopBar("Hubungkan HP anak", onBack) }) { padding ->
+    ParentScaffold(topBar = { ParentTopBar("Hubungkan HP anak", onBack) }) { padding ->
         Column(
-            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(20.dp),
+            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
+                .wrapContentHeight(if (state.pairedDeviceName != null) Alignment.CenterVertically else Alignment.Top)
+                .padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             when {
                 state.pairedDeviceName != null -> {
-                    Text("HP anak terhubung", style = MaterialTheme.typography.headlineMedium, color = ParentColors.Green)
-                    Text("${state.pairedDeviceName} sudah terhubung. Lanjutkan pengaturan di HP anak.",
-                        textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
-                    BrandButton(onClick = onDone) { Text("Selesai") }
+                    Image(
+                        painterResource(R.drawable.pairing_success), contentDescription = null,
+                        modifier = Modifier.widthIn(max = 300.dp).fillMaxWidth().aspectRatio(1.5f),
+                    )
+                    Text("Yeay, berhasil terhubung!", style = MaterialTheme.typography.headlineMedium,
+                        textAlign = TextAlign.Center, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                    Text("${state.pairedDeviceName} sudah terhubung. Lanjutkan pengaturan di Kana Launcher di HP anak.",
+                        modifier = Modifier.widthIn(max = 320.dp), color = ParentColors.TextMuted,
+                        textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge)
+                    BrandButton(onClick = onDone, modifier = Modifier.padding(top = 8.dp).widthIn(max = 320.dp).fillMaxWidth()) {
+                        Text("Selesai")
+                    }
                 }
                 state.loading -> {
                     CircularProgressIndicator()
