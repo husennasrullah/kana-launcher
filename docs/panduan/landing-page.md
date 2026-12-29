@@ -37,8 +37,8 @@ Klaim fitur mengikuti kode: batas per aplikasi tersedia di semua paket. Kontrol 
 ## Sumber visual
 
 - [Ilustrasi keluarga](../../apps/landing/assets/family-hero.webp) dibuat dengan ImageGen bawaan. Referensinya adalah [ilustrasi keluarga Parent App](../../apps/parent-app/app/src/main/res/drawable-nodpi/family_reading_orange.png) dan [astronot Kana Launcher](../../apps/kids-launcher/app/src/main/res/drawable-nodpi/brand_astronaut_editorial.png).
-- Pratinjau [anak mode gelap](../../apps/landing/assets/kids-home-dark.webp) dan [anak mode terang](../../apps/landing/assets/kids-home-light.webp) diambil dari harness debug `KidsUiReviewActivity` (layar `home-four`) di HP Android, memakai komponen Jetpack Compose asli dengan profil fiktif Bilal: 35 menit terpakai dari jatah 90 menit. Tangkapan `screencap` 1080×2388 diperkecil ke 648×1433 WebP. Status bar, tombol navigasi, dan pegangan sidebar HP ditimpa warna latar.
-- [Beranda orang tua](../../apps/landing/assets/parent-dashboard.webp) dan [kontrol jarak jauh](../../apps/landing/assets/parent-remote.webp) diambil 23 Desember 2026 dari `ParentUiReviewActivity` (layar `dashboard` dan `remote`) di emulator 1080×2400 dengan data contoh. Status bar dan garis navigasi ditimpa warna latar. Layar kontrol dipotong di bagian bawah yang kosong. Kartu contoh batas aplikasi dibuat dengan HTML, bukan tangkapan layar.
+- Pratinjau beranda dibuat dengan HTML dan CSS tanpa nama atau akun pengguna. Gunakan ikon aplikasi dari Android untuk unduhan beta. Jangan sertakan gambar berisi identitas di folder situs karena setiap berkas dapat diakses langsung lewat URL.
+- [Kontrol jarak jauh](../../apps/landing/assets/parent-remote.webp) memakai tangkapan layar contoh tanpa identitas.
 - Logo dan font Nunito berasal dari pustaka Android bersama. [Lisensi Nunito](../../apps/landing/assets/OFL-Nunito.txt).
 
 ### Prompt ilustrasi pembuka

@@ -1,10 +1,6 @@
 # Tampilan Kana Launcher
 
-| Gelap (bawaan) | Terang |
-|---|---|
-| <img src="../../apps/landing/assets/kids-home-dark.webp" width="260" alt="Beranda mode gelap"> | <img src="../../apps/landing/assets/kids-home-light.webp" width="260" alt="Beranda mode terang"> |
-
-Tangkapan memakai data contoh dan dipakai juga di landing page.
+[Pratinjau tema gelap dan terang](../../apps/landing/index.html#aplikasi) menggunakan ilustrasi HTML tanpa identitas pengguna.
 
 ## Keputusan yang berlaku
 

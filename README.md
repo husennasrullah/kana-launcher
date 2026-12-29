@@ -14,9 +14,7 @@ Beranda Android khusus anak usia 3–9 tahun, diatur dari HP orang tua.
 
 [Fitur](#fitur) · [Cara kerja](#cara-kerja) · [Menjalankan di lokal](#menjalankan-di-lokal) · [Dokumentasi](docs/README.md)
 
-<img src="apps/landing/assets/kids-home-dark.webp" width="200" alt="Beranda Kana Launcher mode gelap">
-<img src="apps/landing/assets/kids-home-light.webp" width="200" alt="Beranda Kana Launcher mode terang">
-<img src="apps/landing/assets/parent-dashboard.webp" width="200" alt="Beranda Kana Parent">
+[Pratinjau kedua aplikasi](https://kanakids.senlabs.web.id/#aplikasi)
 
 </div>
 

@@ -339,9 +339,50 @@ p { line-height: 1.55; }
 }
 
 .phone img { width: 100%; height: auto; }
-.kids-preview-light { display: none; }
-.app-panel-kids:has(#kids-light:checked) .kids-preview-dark { display: none; }
-.app-panel-kids:has(#kids-light:checked) .kids-preview-light { display: block; }
+.app-panel .phone { container-type: inline-size; }
+.demo {
+  padding: 6%;
+  aspect-ratio: 9 / 19;
+  display: flex;
+  flex-direction: column;
+  font-size: 4.5cqi;
+  line-height: 1.4;
+  background: #faf7f6;
+  color: var(--night);
+}
+.demo > strong:first-child { display: flex; align-items: center; gap: .6em; }
+.demo > strong img { width: 2.5em; }
+.demo b { font-size: 1.65em; margin-top: 1.25em; }
+.demo-kids { color: white; background: #162a43; }
+.demo-time { margin: 1.7em 0 1em; padding: .8em; background: #8798aa30; border-radius: 1em; }
+.demo-time strong, .demo-usage strong { float: right; }
+.demo-time::after {
+  content: "";
+  display: block;
+  height: .45em;
+  margin-top: .65em;
+  border-radius: 1em;
+  background: linear-gradient(to right, #79dac5 61%, #98abbd55 61%);
+}
+.demo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .65em; margin: .8em 0 1.5em; }
+.demo-grid span { padding: 1.4em 0; border-radius: 1.2em; text-align: center; font-weight: 900; }
+.demo-grid img { width: 55%; margin: 0 auto .5em; }
+.demo-kids span { background: #304964; }
+.demo-kids span:nth-child(2) { background: #644e2b; }
+.demo-kids span:nth-child(3) { background: #59435a; }
+.demo-kids span:nth-child(4) { background: #285651; }
+.demo-kids small { margin: auto 0 0 auto; padding: .45em .9em; border: 1px solid; border-radius: .8em; }
+.app-panel-kids:has(#kids-light:checked) .demo-kids { background: var(--paper); color: var(--night); }
+.app-panel-kids:has(#kids-light:checked) .demo-grid span { background: white; border: 1px solid #b89b73; }
+.demo-parent span { background: #e1e8ff; }
+.demo-parent span + span { background: #d9efe8; }
+.demo-summary { background: var(--night); color: white; padding: 1.2em; margin: 1em 0 .2em; border-radius: 1.4em; }
+.demo-summary b { display: block; margin-top: .5em; }
+.demo-summary small { font-size: .55em; }
+.demo-summary .demo-time { padding: 0; margin: .6em 0 0; background: none; }
+.demo-summary .demo-time::after { background: linear-gradient(to right, var(--orange) 39%, #98abbd55 39%); }
+.demo-usage { background: white; padding: 1em; margin-top: .65em; border-radius: 1em; }
+
 
 .theme-switch {
   display: inline-flex;

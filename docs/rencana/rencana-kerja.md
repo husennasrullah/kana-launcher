@@ -1,6 +1,6 @@
 # Rencana kerja
 
-Diperbarui 28 Desember 2026. Fitur inti sudah ada di kode. Fokus berikutnya adalah keandalan perintah dan laporan, uji di perangkat nyata, persiapan rilis, dan beberapa keputusan pemilik. Riwayat pekerjaan ada di [arsip sub-task](riwayat-sub-task.md).
+Diperbarui 29 Desember 2026. Fitur inti sudah ada di kode. Fokus berikutnya adalah keandalan perintah dan laporan, uji di perangkat nyata, persiapan rilis, dan beberapa keputusan pemilik. Riwayat pekerjaan ada di [arsip sub-task](riwayat-sub-task.md).
 
 ## Uji staging 28 Desember 2026
 
@@ -21,6 +21,10 @@ Diperbarui 28 Desember 2026. Fitur inti sudah ada di kode. Fokus berikutnya adal
 - [ ] TalkBack dan tablet (34).
 
 ## Staging backend
+
+- [x] 29 Desember 2026. Ikon Android dipakai di halaman beta. Pratinjau beranda tanpa nama sudah tayang di staging. Tiga gambar lama dihapus dari situs dan rilis cadangan. Ketiga URL lama mengembalikan HTTP 404. Tampilan lokal diperiksa di Chrome pada lebar 390 dan 1280 piksel.
+
+- [x] 29 Desember 2026. Rilis `0ccd9a7` menyediakan [unduhan beta](https://kanakids.senlabs.web.id/beta/) versi 0.1.0-beta.1501. Kedua APK berhasil diunduh lewat HTTPS dengan kode beta. SHA-256 cocok dengan metadata API dan sertifikat cocok dengan build beta lokal. Pemasangan versi ini di HP belum diuji.
 
 - [x] Siapkan [panduan staging](../panduan/deployment-staging.md), image API, Compose, Nginx dan GitHub Actions khusus branch `staging`. Pakai proyek Firebase saat ini dan SumoPod Sandbox.
 - [x] Tetapkan domain API staging `kanakids.senlabs.web.id`.
