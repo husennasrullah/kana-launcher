@@ -81,16 +81,20 @@ fun ParentButton(
     compact: Boolean = false,
     content: @Composable RowScope.() -> Unit,
 ) {
-    val alpha = if (enabled) 1f else .45f
+    // Nonaktif: kertas abu hangat dengan teks redup yang tetap terbaca, bukan sekadar pudar.
     ParentSurface(
-        modifier, color = tone.container.copy(alpha = if (enabled) 1f else .55f),
+        modifier, color = if (enabled) tone.container else ParentColors.Soft,
         brush = if (tone == ButtonTone.Primary && enabled) Brush.verticalGradient(listOf(ParentColors.AccentLight, ParentColors.Accent)) else null,
         shape = RoundedCornerShape(18.dp),
-        borderColor = if (tone == ButtonTone.Soft && enabled) ParentColors.AccentLight else null,
+        borderColor = when {
+            !enabled -> ParentColors.Border
+            tone == ButtonTone.Soft -> ParentColors.AccentLight
+            else -> null
+        },
         onClick = onClick, enabled = enabled,
     ) {
         CompositionLocalProvider(
-            LocalContentColor provides tone.content.copy(alpha = alpha),
+            LocalContentColor provides if (enabled) tone.content else ParentColors.TextMuted,
             LocalTextStyle provides MaterialTheme.typography.labelLarge.copy(fontSize = if (compact) 14.sp else 15.sp),
         ) {
             Row(

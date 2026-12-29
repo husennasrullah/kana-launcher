@@ -1,5 +1,8 @@
 package com.kidslaunch.parent.ui.remotecontrol
 
+import com.kidslaunch.parent.ui.common.ButtonTone
+import com.kidslaunch.parent.ui.common.DialogButton
+import com.kidslaunch.parent.ui.common.ParentAlertDialog
 import com.kidslaunch.parent.ui.common.ParentOutlinedButton as OutlinedButton
 import com.kidslaunch.parent.ui.common.ParentButton as Button
 import androidx.compose.foundation.layout.Arrangement
@@ -63,7 +66,7 @@ fun SendMessageBottomSheet(onDismiss: () -> Unit, onSend: (String) -> Unit) {
 
 @Composable
 fun ExtendTimeDialog(onDismiss: () -> Unit, onPick: (Int) -> Unit) {
-    AlertDialog(
+    ParentAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Tambah waktu layar") },
         text = {
@@ -73,7 +76,6 @@ fun ExtendTimeDialog(onDismiss: () -> Unit, onPick: (Int) -> Unit) {
                 }
             }
         },
-        confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Batal") } },
+        dismissButton = { DialogButton("Batal", onDismiss, tone = ButtonTone.Light) },
     )
 }

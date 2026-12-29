@@ -81,11 +81,11 @@ fun AddAppScreen(
             }
         }
     }
-    if (state.tierLimit) AlertDialog(
+    if (state.tierLimit) ParentAlertDialog(
         onDismissRequest = onErrorShown,
         title = { Text("Batas paket tercapai") },
         text = { Text(state.error ?: "Upgrade paket untuk menambah aplikasi.") },
-        confirmButton = { TextButton(onClick = { onErrorShown(); onUpgrade() }) { Text("Lihat paket") } },
-        dismissButton = { TextButton(onClick = onErrorShown) { Text("Tutup") } },
+        confirmButton = { DialogButton("Lihat paket", { onErrorShown(); onUpgrade() }) },
+        dismissButton = { DialogButton("Tutup", onErrorShown, tone = ButtonTone.Light) },
     )
 }

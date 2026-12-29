@@ -103,52 +103,50 @@ fun WhitelistScreen(
     editingLimit?.let { app ->
         var input by rememberSaveable(app.id) { mutableStateOf(app.dailyLimitMinutes?.toString().orEmpty()) }
         val minutes = input.toIntOrNull()?.takeIf { it in 1..1440 }
-        AlertDialog(
+        ParentAlertDialog(
             onDismissRequest = { editingLimit = null },
             title = { Text("Batas harian ${app.appName}") },
             text = {
-                OutlinedTextField(
-                    value = input,
-                    onValueChange = { if (it.length <= 4 && it.all(Char::isDigit)) input = it },
-                    singleLine = true,
-                    label = { Text("Menit per hari") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    isError = input.isNotEmpty() && minutes == null,
-                    supportingText = { Text("Pilih 1–1440 menit. Jadwal HP anak tetap berlaku.") },
-                )
-            },
-            confirmButton = {
-                TextButton(enabled = minutes != null && !state.busy, onClick = {
-                    minutes?.let { onLimit(app, it) }
-                    editingLimit = null
-                }) { Text("Simpan") }
-            },
-            dismissButton = {
-                Row {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedTextField(
+                        value = input,
+                        onValueChange = { if (it.length <= 4 && it.all(Char::isDigit)) input = it },
+                        singleLine = true,
+                        label = { Text("Menit per hari") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        isError = input.isNotEmpty() && minutes == null,
+                        supportingText = { Text("Pilih 1–1440 menit. Jadwal HP anak tetap berlaku.") },
+                    )
                     if (app.dailyLimitMinutes != null) {
-                        TextButton(enabled = !state.busy, onClick = {
+                        DialogButton("Hapus batas", {
                             onLimit(app, null)
                             editingLimit = null
-                        }) { Text("Hapus batas") }
+                        }, enabled = !state.busy, tone = ButtonTone.Soft)
                     }
-                    TextButton(onClick = { editingLimit = null }) { Text("Batal") }
                 }
             },
+            confirmButton = {
+                DialogButton("Simpan", {
+                    minutes?.let { onLimit(app, it) }
+                    editingLimit = null
+                }, enabled = minutes != null && !state.busy)
+            },
+            dismissButton = { DialogButton("Batal", { editingLimit = null }, tone = ButtonTone.Light) },
         )
     }
 
     pendingDelete?.let { app ->
-        AlertDialog(
+        ParentAlertDialog(
             onDismissRequest = { pendingDelete = null },
             title = { Text("Hapus ${app.appName}?") },
             text = { Text("Aplikasi ini tidak akan muncul lagi di HP anak setelah HP-nya terhubung ke internet.") },
             confirmButton = {
-                TextButton(onClick = {
+                DialogButton("Hapus", {
                     onDelete(app)
                     pendingDelete = null
-                }) { Text("Hapus", color = ParentColors.Red) }
+                }, tone = ButtonTone.Danger)
             },
-            dismissButton = { TextButton(onClick = { pendingDelete = null }) { Text("Batal") } },
+            dismissButton = { DialogButton("Batal", { pendingDelete = null }, tone = ButtonTone.Light) },
         )
     }
 }
@@ -246,11 +244,11 @@ private fun categoryLabel(category: AppCategory?): String = category?.label ?: "
 
 @Composable
 private fun CategoryDialog(app: WhitelistedAppDto, onDismiss: () -> Unit, onPick: (AppCategory?) -> Unit) {
-    AlertDialog(
+    ParentAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Kategori ${app.appName}") },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
+            Column {
                 (listOf<AppCategory?>(null) + AppCategory.entries).forEach { category ->
                     Row(
                         Modifier.fillMaxWidth()
@@ -261,11 +259,11 @@ private fun CategoryDialog(app: WhitelistedAppDto, onDismiss: () -> Unit, onPick
                     ) {
                         RadioButton(selected = category == app.category, onClick = null)
                         if (category != null) Image(painterResource(category.illustrationRes), null, Modifier.size(36.dp))
-                        Text(categoryLabel(category))
+                        Text(categoryLabel(category), color = ParentColors.Ink)
                     }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Batal") } },
+        dismissButton = { DialogButton("Batal", onDismiss, tone = ButtonTone.Light) },
     )
 }

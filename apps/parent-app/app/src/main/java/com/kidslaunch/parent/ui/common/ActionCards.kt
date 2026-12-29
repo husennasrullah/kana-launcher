@@ -42,7 +42,7 @@ fun ActionCard(
     loading: Boolean = false,
     onClick: () -> Unit,
 ) {
-    ParentSurface(modifier.alpha(if (enabled || loading) 1f else .56f), enabled = enabled, onClick = onClick) {
+    ParentSurface(modifier.alpha(if (enabled || loading) 1f else .72f), enabled = enabled, onClick = onClick) {
         Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween) {

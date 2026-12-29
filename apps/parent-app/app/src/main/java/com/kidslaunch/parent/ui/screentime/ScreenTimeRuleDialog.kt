@@ -1,5 +1,8 @@
 package com.kidslaunch.parent.ui.screentime
 
+import com.kidslaunch.parent.ui.common.ButtonTone
+import com.kidslaunch.parent.ui.common.DialogButton
+import com.kidslaunch.parent.ui.common.ParentAlertDialog
 import com.kidslaunch.parent.ui.common.ParentOutlinedButton as OutlinedButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -57,23 +60,23 @@ fun ScreenTimeRuleDialog(
     if (target != null) {
         val (h, m) = parseHHmm(if (target == PickerTarget.From) from else until) ?: (8 to 0)
         val pickerState = rememberTimePickerState(initialHour = h, initialMinute = m, is24Hour = true)
-        AlertDialog(
+        ParentAlertDialog(
             onDismissRequest = { picking = null },
             title = { Text(if (target == PickerTarget.From) "Boleh mulai pukul" else "Boleh sampai pukul") },
             text = { TimePicker(state = pickerState) },
             confirmButton = {
-                TextButton(onClick = {
+                DialogButton("OK", {
                     val value = formatHHmm(pickerState.hour, pickerState.minute)
                     if (target == PickerTarget.From) from = value else until = value
                     picking = null
-                }) { Text("OK") }
+                })
             },
-            dismissButton = { TextButton(onClick = { picking = null }) { Text("Batal") } },
+            dismissButton = { DialogButton("Batal", { picking = null }, tone = ButtonTone.Light) },
         )
         return
     }
 
-    AlertDialog(
+    ParentAlertDialog(
         onDismissRequest = { if (!saving) onDismiss() },
         title = { Text("Aturan $dayName") },
         text = {
@@ -103,25 +106,16 @@ fun ScreenTimeRuleDialog(
                         color = ParentColors.Yellow,
                     )
                 }
+                if (existing != null) DialogButton("Hapus aturan", onDelete, enabled = !saving, tone = ButtonTone.Danger)
             }
         },
         confirmButton = {
-            TextButton(
-                enabled = !saving,
-                onClick = {
-                    submitted = true
-                    val limit = validation.limitMinutes
-                    if (validation.valid && limit != null) onSave(from, until, limit)
-                },
-            ) { Text(if (saving) "Menyimpan…" else "Simpan") }
+            DialogButton(if (saving) "Menyimpan…" else "Simpan", {
+                submitted = true
+                val limit = validation.limitMinutes
+                if (validation.valid && limit != null) onSave(from, until, limit)
+            }, enabled = !saving)
         },
-        dismissButton = {
-            Row {
-                if (existing != null) {
-                    TextButton(onClick = onDelete, enabled = !saving) { Text("Hapus aturan", color = ParentColors.Red) }
-                }
-                TextButton(onClick = onDismiss, enabled = !saving) { Text("Batal") }
-            }
-        },
+        dismissButton = { DialogButton("Batal", onDismiss, enabled = !saving, tone = ButtonTone.Light) },
     )
 }

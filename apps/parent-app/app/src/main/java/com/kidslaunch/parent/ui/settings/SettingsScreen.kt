@@ -134,17 +134,17 @@ fun SettingsScreen(
             onDismiss = { dialog = Dialog.None },
             onDelete = { onDeleteAccount(it) { dialog = Dialog.None } },
         )
-        Dialog.Logout -> AlertDialog(
+        Dialog.Logout -> ParentAlertDialog(
             onDismissRequest = { dialog = Dialog.None },
             title = { Text("Keluar dari akun?") },
             text = { Text("Kamu perlu login lagi untuk memantau anak. Pengaturan di HP anak tidak berubah.") },
             confirmButton = {
-                TextButton(onClick = {
+                DialogButton("Keluar", {
                     dialog = Dialog.None
                     onLogout()
-                }) { Text("Keluar", color = ParentColors.Red) }
+                }, tone = ButtonTone.Danger)
             },
-            dismissButton = { TextButton(onClick = { dialog = Dialog.None }) { Text("Batal") } },
+            dismissButton = { DialogButton("Batal", { dialog = Dialog.None }, tone = ButtonTone.Light) },
         )
     }
 }
@@ -153,7 +153,7 @@ fun SettingsScreen(
 private fun NameDialog(initial: String, busy: Boolean, error: String?, onDismiss: () -> Unit, onSave: (String) -> Unit) {
     var name by remember { mutableStateOf(initial) }
     val err = AuthValidation.nameError(name)
-    AlertDialog(
+    ParentAlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
         title = { Text("Ubah nama") },
         text = {
@@ -165,8 +165,8 @@ private fun NameDialog(initial: String, busy: Boolean, error: String?, onDismiss
                 supportingText = { (err ?: error)?.let { Text(it) } },
             )
         },
-        confirmButton = { TextButton(onClick = { onSave(name) }, enabled = err == null && !busy) { Text(if (busy) "Menyimpan…" else "Simpan") } },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text("Batal") } },
+        confirmButton = { DialogButton(if (busy) "Menyimpan…" else "Simpan", { onSave(name) }, enabled = err == null && !busy) },
+        dismissButton = { DialogButton("Batal", onDismiss, enabled = !busy, tone = ButtonTone.Light) },
     )
 }
 
@@ -191,7 +191,7 @@ private fun PasswordDialog(busy: Boolean, error: String?, onDismiss: () -> Unit,
         supportingText = { if (submitted && err != null) Text(err) },
     )
 
-    AlertDialog(
+    ParentAlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
         title = { Text("Ganti password") },
         text = {
@@ -203,22 +203,19 @@ private fun PasswordDialog(busy: Boolean, error: String?, onDismiss: () -> Unit,
             }
         },
         confirmButton = {
-            TextButton(
-                enabled = !busy,
-                onClick = {
-                    submitted = true
-                    if (errors.valid) onSave(current, new)
-                },
-            ) { Text(if (busy) "Menyimpan…" else "Simpan") }
+            DialogButton(if (busy) "Menyimpan…" else "Simpan", {
+                submitted = true
+                if (errors.valid) onSave(current, new)
+            }, enabled = !busy)
         },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text("Batal") } },
+        dismissButton = { DialogButton("Batal", onDismiss, enabled = !busy, tone = ButtonTone.Light) },
     )
 }
 
 @Composable
 private fun DeleteAccountDialog(busy: Boolean, error: String?, onDismiss: () -> Unit, onDelete: (String) -> Unit) {
     var password by remember { mutableStateOf("") }
-    AlertDialog(
+    ParentAlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
         title = { Text("Hapus akun permanen?") },
         text = {
@@ -239,10 +236,9 @@ private fun DeleteAccountDialog(busy: Boolean, error: String?, onDismiss: () -> 
             }
         },
         confirmButton = {
-            TextButton(onClick = { onDelete(password) }, enabled = !busy && password.isNotEmpty()) {
-                Text(if (busy) "Menghapus…" else "Hapus permanen", color = ParentColors.Red)
-            }
+            DialogButton(if (busy) "Menghapus…" else "Hapus permanen", { onDelete(password) },
+                enabled = !busy && password.isNotEmpty(), tone = ButtonTone.Danger)
         },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text("Batal") } },
+        dismissButton = { DialogButton("Batal", onDismiss, enabled = !busy, tone = ButtonTone.Light) },
     )
 }

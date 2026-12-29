@@ -142,17 +142,17 @@ fun DevicesScreen(
         )
     }
     deleting?.let { device ->
-        AlertDialog(
+        ParentAlertDialog(
             onDismissRequest = { deleting = null },
             title = { Text("Hapus ${device.deviceName}?") },
             text = { Text("HP anak akan lepas dari akun ini dan harus dihubungkan ulang dengan kode. Semua aturan dan pilihan aplikasinya tidak berlaku lagi.") },
             confirmButton = {
-                TextButton(onClick = {
+                DialogButton("Hapus", {
                     onDelete(device.id)
                     deleting = null
-                }) { Text("Hapus", color = ParentColors.Red) }
+                }, tone = ButtonTone.Danger)
             },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Batal") } },
+            dismissButton = { DialogButton("Batal", { deleting = null }, tone = ButtonTone.Light) },
         )
     }
 }
@@ -161,7 +161,7 @@ fun DevicesScreen(
 private fun RenameDialog(initial: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
     var name by remember { mutableStateOf(initial) }
     val valid = name.isNotBlank() && name.trim().length <= 100
-    AlertDialog(
+    ParentAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Ganti nama perangkat") },
         text = {
@@ -173,7 +173,7 @@ private fun RenameDialog(initial: String, onDismiss: () -> Unit, onConfirm: (Str
                 supportingText = { if (!valid) Text("Nama wajib diisi, maksimal 100 karakter") },
             )
         },
-        confirmButton = { TextButton(onClick = { onConfirm(name) }, enabled = valid) { Text("Simpan") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Batal") } },
+        confirmButton = { DialogButton("Simpan", { onConfirm(name) }, enabled = valid) },
+        dismissButton = { DialogButton("Batal", onDismiss, tone = ButtonTone.Light) },
     )
 }

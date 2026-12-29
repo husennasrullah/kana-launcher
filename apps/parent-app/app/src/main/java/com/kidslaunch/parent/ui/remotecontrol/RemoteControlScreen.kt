@@ -139,17 +139,17 @@ fun RemoteControlScreen(
         })
     }
     if (confirmLock) {
-        androidx.compose.material3.AlertDialog(
+        ParentAlertDialog(
             onDismissRequest = { confirmLock = false },
             title = { Text("Kunci HP anak sekarang?") },
             text = { Text("Layar anak akan terkunci sampai kamu membuka kunci.") },
             confirmButton = {
-                androidx.compose.material3.TextButton(onClick = {
+                DialogButton("Kunci", {
                     confirmLock = false
                     onLock()
-                }) { Text("Kunci", color = ParentColors.Red) }
+                }, tone = ButtonTone.Danger)
             },
-            dismissButton = { androidx.compose.material3.TextButton(onClick = { confirmLock = false }) { Text("Batal") } },
+            dismissButton = { DialogButton("Batal", { confirmLock = false }, tone = ButtonTone.Light) },
         )
     }
 }

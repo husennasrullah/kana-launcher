@@ -1,22 +1,29 @@
 package com.kidslaunch.parent.ui.dashboard
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.kidslaunch.parent.R
@@ -47,6 +54,8 @@ fun DashboardScreen(
     onNotifications: (() -> Unit)? = null,
 ) {
     val now = state.updatedAt
+    var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
+    val selected = state.devices.firstOrNull { it.device.id == selectedId } ?: state.devices.firstOrNull()
     ParentScaffold(
         modifier = modifier,
         topBar = { DashboardHeading(parentName, now.atZone(WIB).toLocalDate(), onNotifications) },
@@ -71,30 +80,66 @@ fun DashboardScreen(
                             )
                         }
                     }
-                    state.error?.let { message ->
-                        item {
-                            Column {
-                                Text("Gagal memperbarui: $message", color = ParentColors.Red, style = MaterialTheme.typography.bodySmall)
-                                TextButton(onClick = onRetry) { Text("Coba lagi") }
+                    if (selected != null) {
+                        val id = selected.device.id
+                        if (state.devices.size > 1) {
+                            item(key = "dashboard-tabs") {
+                                DevicePills(state.devices.map { it.device.id to it.device.deviceName }, id) { selectedId = it }
                             }
                         }
-                    }
-                    items(state.devices, key = { it.device.id }) { overview ->
-                        val id = overview.device.id
-                        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                            DeviceCard(overview, now, { onDeviceClick(id) })
-                            DeviceShortcuts(
-                                onSchedule = { onOpenSchedule(id) }, onApps = { onOpenApps(id) },
-                                onRemote = { onOpenRemote(id) }, onMissions = { onOpenMissions(id) },
-                            )
-                            if (overview.status != null || overview.topApp != null) {
-                                DailyActivity(overview.topApp, overview.topIcon) { onOpenReport(id) }
+                        state.error?.let { message ->
+                            item(key = "dashboard-error") { UpdateError(message, onRetry) }
+                        }
+                        item(key = "device-$id") {
+                            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                                DeviceCard(selected, now, { onDeviceClick(id) })
+                                DeviceShortcuts(
+                                    onSchedule = { onOpenSchedule(id) }, onApps = { onOpenApps(id) },
+                                    onRemote = { onOpenRemote(id) }, onMissions = { onOpenMissions(id) },
+                                )
+                                if (selected.status != null || selected.topApp != null) {
+                                    DailyActivity(selected.topApp, selected.topIcon) { onOpenReport(id) }
+                                }
                             }
                         }
                     }
                 }
             }
         }
+    }
+}
+
+/** Satu pil per HP anak. Pil terpilih berwarna oranye, sisanya kartu putih bergaris. */
+@Composable
+private fun DevicePills(devices: List<Pair<String, String>>, selectedId: String, onSelect: (String) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        devices.forEach { (id, name) ->
+            val active = id == selectedId
+            ParentSurface(
+                modifier = Modifier.semantics { selected = active },
+                color = if (active) ParentColors.Accent else ParentColors.Card,
+                shape = CircleShape,
+                borderColor = if (active) null else ParentColors.Border,
+                onClick = { onSelect(id) },
+            ) {
+                Text(
+                    name, Modifier.heightIn(min = 44.dp).wrapContentHeight(Alignment.CenterVertically)
+                        .padding(horizontal = 20.dp),
+                    style = MaterialTheme.typography.labelLarge, color = ParentColors.Ink, maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun UpdateError(message: String, onRetry: () -> Unit) {
+    ParentCard(color = ParentColors.Rose) {
+        Text("Gagal memperbarui: $message", color = ParentColors.Red, style = MaterialTheme.typography.bodyMedium)
+        ParentButton(onClick = onRetry, tone = ButtonTone.Light, compact = true) { Text("Coba lagi") }
     }
 }
 
@@ -133,14 +178,16 @@ private fun DeviceShortcuts(
     onMissions: () -> Unit,
 ) {
     val appsIcon = ImageVector.vectorResource(R.drawable.ic_app_grid)
-    ActionPair(
-        first = { ActionCard("Atur jadwal", Icons.Default.DateRange, ParentColors.Sky, it, onClick = onSchedule) },
-        second = { ActionCard("Kelola aplikasi", appsIcon, ParentColors.Peach, it, onClick = onApps) },
-    )
-    ActionPair(
-        first = { ActionCard("Kontrol jarak jauh", Icons.Default.Lock, ParentColors.Mint, it, onClick = onRemote) },
-        second = { ActionCard("Misi & hadiah", Icons.Default.Star, ParentColors.Butter, it, onClick = onMissions) },
-    )
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        ActionPair(
+            first = { ActionCard("Atur jadwal", Icons.Default.DateRange, ParentColors.Sky, it, onClick = onSchedule) },
+            second = { ActionCard("Kelola aplikasi", appsIcon, ParentColors.Peach, it, onClick = onApps) },
+        )
+        ActionPair(
+            first = { ActionCard("Kontrol jarak jauh", Icons.Default.Lock, ParentColors.Mint, it, onClick = onRemote) },
+            second = { ActionCard("Misi & hadiah", Icons.Default.Star, ParentColors.Butter, it, onClick = onMissions) },
+        )
+    }
 }
 
 @Composable

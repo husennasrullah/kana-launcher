@@ -15,7 +15,7 @@ Tangkapan memakai data contoh. Gambar di atas dan [empat tab](tangkapan-layar/ka
 - **Kontrol jarak jauh:** Kunci HP dan Buka kunci berbagi satu panel navy. Kirim pesan dan Tambah waktu mengikuti gaya pintasan beranda. Riwayat memakai teks status dan titik warna. "Sudah dijalankan" hanya muncul setelah HP anak mengonfirmasi.
 - **Ikon aplikasi:** memakai ikon dari HP anak, dengan huruf awal bila ikon belum ada.
 
-Komponen bersama ada di `ui/common/ParentComponents.kt` dan `ui/common/ParentNavigationBar.kt`. Dialog masih memakai gaya Material yang diwarnai tema.
+Komponen bersama ada di `ui/common/ParentComponents.kt` dan `ui/common/ParentNavigationBar.kt`. Dialog memakai `ParentAlertDialog` dan `DialogButton` di `ui/common/ParentDialogs.kt`. Beranda dengan beberapa HP anak memakai deretan pil nama.
 
 ## Aset
 

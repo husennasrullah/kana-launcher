@@ -5,6 +5,8 @@ Diperbarui 29 Desember 2026. Fitur inti sudah ada di kode. Fokus berikutnya adal
 ## Tampilan Kana Parent 29 Desember 2026
 
 - [x] Revisi ilustrasi per halaman lulus build debug dan unit test. APK terpasang di Vivo V2248 dengan `-r`. Emulator kedua Kana_Anak_2 menjalankan Kana Launcher.
+- [x] Beranda memakai pil nama per HP anak bila terhubung lebih dari satu. Kartu, pintasan, dan aktivitas mengikuti HP yang dipilih. Pintasan kini di atas aktivitas. Pesan gagal memperbarui jadi kartu rose dengan tombol. Tombol nonaktif memakai kertas abu hangat dengan teks yang terbaca. Build debug dan unit test lulus, APK terpasang di Vivo dengan `-r`. Belum diperiksa visual di HP.
+- [x] Semua dialog Kana Parent memakai `ParentAlertDialog` dan `DialogButton` (kartu putih membulat, tombol sama lebar). Dialog pembayaran WebView tidak diubah.
 - [x] Build debug staging kedua aplikasi berhasil. Hasil unit test 49 Parent dan 98 Launcher lulus (hasil Launcher digunakan kembali oleh Gradle). APK dipasang dengan `-r` pada Vivo V2248 dan emulator Android 17. SHA-256 masing-masing APK terpasang cocok dengan hasil lokal.
 - [x] Pusatkan tampilan sukses dengan ilustrasi dua HP. Beranda setiap anak memiliki empat pintasan dan akses laporan dari kartu aktivitas.
 - [x] Hapus emoji tangan dari sapaan beranda, termasuk saat nama akun kosong.
@@ -105,5 +107,4 @@ Diperbarui 29 Desember 2026. Fitur inti sudah ada di kode. Fokus berikutnya adal
 
 - Perintah `BLOCK_APP` didukung API, tetapi belum ada tombolnya di Kana Parent.
 - Akun seed `ayah@demo.com` bertipe Premium tanpa tanggal kedaluwarsa, jadi API memperlakukannya sebagai Gratis.
-- Dialog Kana Parent masih bergaya Material.
 - Mode Device Owner untuk kiosk penuh baru berupa [rancangan](../rilis/audit-enforcement.md#rancangan-mode-perangkat-khusus-anak-belum-diimplementasikan).

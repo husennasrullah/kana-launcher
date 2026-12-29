@@ -106,17 +106,17 @@ fun MissionScreen(
     confirm?.let { item ->
         val board = state.board ?: return@let
         val minutes = if (board.timeAvailable && board.bonus + item.minutes <= 30) item.minutes else 0
-        AlertDialog(onDismissRequest = { confirm = null }, title = { Text("Setujui misi ini?") },
+        ParentAlertDialog(onDismissRequest = { confirm = null }, title = { Text("Setujui misi ini?") },
             text = { Text(item.title + "\n" + prize(minutes) + if (minutes < item.minutes)
                 "\nBonus menit tidak tersedia karena jadwal atau batas harian." else "\nJam tidur dan kunci HP tetap berlaku.") },
-            confirmButton = { TextButton(onClick = { confirm = null; decide(item, true) }) { Text("Setujui") } },
-            dismissButton = { TextButton(onClick = { confirm = null }) { Text("Batal") } })
+            confirmButton = { DialogButton("Setujui", { confirm = null; decide(item, true) }) },
+            dismissButton = { DialogButton("Batal", { confirm = null }, tone = ButtonTone.Light) })
     }
     archive?.let { t ->
-        AlertDialog(onDismissRequest = { archive = null }, title = { Text("Hentikan jadwal?") },
+        ParentAlertDialog(onDismissRequest = { archive = null }, title = { Text("Hentikan jadwal?") },
             text = { Text("Misi “${t.title}” tetap bisa diselesaikan hari ini. Riwayat hadiah tetap tersimpan.") },
-            confirmButton = { TextButton(onClick = { archive = null; stop(t.id) }) { Text("Hentikan") } },
-            dismissButton = { TextButton(onClick = { archive = null }) { Text("Batal") } })
+            confirmButton = { DialogButton("Hentikan", { archive = null; stop(t.id) }, tone = ButtonTone.Danger) },
+            dismissButton = { DialogButton("Batal", { archive = null }, tone = ButtonTone.Light) })
     }
 }
 
