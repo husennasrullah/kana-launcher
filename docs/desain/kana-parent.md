@@ -19,7 +19,7 @@ Komponen bersama ada di `ui/common/ParentComponents.kt` dan `ui/common/ParentNav
 
 ## Aset
 
-Ilustrasi keluarga dibuat dengan ImageGen dan disimpan di `apps/parent-app/app/src/main/res/drawable-nodpi/`. Saat HP anak belum terhubung, `EmptyPanel` memakai `family_tablet_login`. Ilustrasi untuk daftar aplikasi, notifikasi, dan laporan kosong dibuat sebagai vektor Android di `res/drawable/empty_*.xml`.
+Ilustrasi keluarga dibuat dengan ImageGen dan disimpan di `apps/parent-app/app/src/main/res/drawable-nodpi/`. Ilustrasi tablet khusus login. Setiap `EmptyPanel` wajib menentukan ilustrasi sendiri. Beranda memakai roket, Anak memakai tas, dan Laporan tanpa HP memakai teleskop. Ilustrasi untuk daftar aplikasi, notifikasi, dan laporan kosong dibuat sebagai vektor Android di `res/drawable/empty_*.xml`.
 
 <details>
 <summary>Prompt ilustrasi login: family_tablet_login.png</summary>

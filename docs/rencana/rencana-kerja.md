@@ -4,10 +4,11 @@ Diperbarui 29 Desember 2026. Fitur inti sudah ada di kode. Fokus berikutnya adal
 
 ## Tampilan Kana Parent 29 Desember 2026
 
+- [x] Revisi ilustrasi per halaman lulus build debug dan unit test. APK terpasang di Vivo V2248 dengan `-r`. Emulator kedua Kana_Anak_2 menjalankan Kana Launcher.
 - [x] Build debug staging kedua aplikasi berhasil. Hasil unit test 49 Parent dan 98 Launcher lulus (hasil Launcher digunakan kembali oleh Gradle). APK dipasang dengan `-r` pada Vivo V2248 dan emulator Android 17. SHA-256 masing-masing APK terpasang cocok dengan hasil lokal.
 - [x] Pusatkan tampilan sukses dengan ilustrasi dua HP. Beranda setiap anak memiliki empat pintasan dan akses laporan dari kartu aktivitas.
 - [x] Hapus emoji tangan dari sapaan beranda, termasuk saat nama akun kosong.
-- [x] Ganti ikon telepon dengan ilustrasi keluarga saat HP anak belum terhubung. Tambahkan ilustrasi vektor untuk notifikasi, laporan, dan daftar aplikasi kosong.
+- [x] Ganti ikon telepon dengan ilustrasi berbeda per layar tanpa memakai ulang gambar login. Tambahkan ilustrasi vektor untuk notifikasi, laporan, dan daftar aplikasi kosong.
 - [x] Seragamkan kartu dan latar di 16 layar, termasuk pintasan beranda, kontrol jarak jauh, dan riwayat perintah. Build debug dan 49 unit test lulus.
 - [x] APK debug Kana Parent 0.1.0 terpasang dengan `-r` di Vivo V2248 pada 29 Desember 2026 pukul 14.36 WIB.
 - [ ] Tinjau tampilan di HP, termasuk kontras latar, susunan tombol dengan teks besar, dan status saat mengirim perintah.

@@ -56,7 +56,8 @@ fun AddAppScreen(
             }
             if (state.syncedAt == null) {
                 item {
-                    EmptyPanel("Menunggu HP anak", "Buka Kana Launcher di HP anak dan pastikan tersambung internet. Tunggu sebentar, lalu ketuk Muat ulang.")
+                    EmptyPanel("Menunggu HP anak", "Buka Kana Launcher di HP anak dan pastikan tersambung internet. Tunggu sebentar, lalu ketuk Muat ulang.",
+                        illustration = R.drawable.empty_waiting)
                 }
             } else {
                 item { OutlinedTextField(query, { query = it }, label = { Text("Cari aplikasi") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
@@ -66,7 +67,7 @@ fun AddAppScreen(
                 if (available.isEmpty()) item {
                     EmptyPanel(if (query.isNotBlank()) "Aplikasi tidak ditemukan" else if (state.apps.isEmpty()) "Belum ada aplikasi yang bisa dibuka" else "Semua aplikasi sudah dipilih",
                         if (query.isNotBlank()) "Coba nama aplikasi atau kata pencarian lain." else "Pasang aplikasi baru di HP anak, lalu ketuk Muat ulang.",
-                        illustration = R.drawable.empty_apps)
+                        illustration = R.drawable.empty_find)
                 }
                 items(available, key = { it.packageName }) { app ->
                     ParentCard(contentPadding = PaddingValues(14.dp)) {

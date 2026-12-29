@@ -72,6 +72,7 @@ fun ReportScreen(
                 noDevice -> EmptyPanel(
                     "Laporan aktivitas anak",
                     "Hubungkan HP anak lewat tombol + untuk mulai melihat waktu layar dan aplikasi yang dipakai.",
+                    illustration = R.drawable.empty_telescope,
                     modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).wrapContentHeight(),
                 )
                 else -> {

@@ -219,7 +219,7 @@ fun AppIconBadge(name: String, icon: String?, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun EmptyPanel(title: String, description: String, @androidx.annotation.DrawableRes illustration: Int = R.drawable.family_tablet_login,
+fun EmptyPanel(title: String, description: String, @androidx.annotation.DrawableRes illustration: Int,
     actionLabel: String? = null, onAction: (() -> Unit)? = null, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)) {

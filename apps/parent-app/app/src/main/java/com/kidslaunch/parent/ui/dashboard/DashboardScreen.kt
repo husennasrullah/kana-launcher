@@ -64,6 +64,7 @@ fun DashboardScreen(
                             EmptyPanel(
                                 "Yuk, siapkan HP anak",
                                 "Hubungkan Kana Launcher untuk memilih aplikasi dan mengatur waktu bermain.",
+                                illustration = R.drawable.empty_launch,
                                 modifier = Modifier.fillParentMaxHeight(),
                                 actionLabel = "Hubungkan HP anak",
                                 onAction = onAddDevice,
@@ -152,7 +153,7 @@ private fun DailyActivity(app: UsageAppDto?, icon: String?, onOpenReport: () -> 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically) {
             if (app == null || app.seconds == 0L) {
-                Image(painterResource(R.drawable.empty_report), null, Modifier.size(84.dp, 56.dp))
+                Image(painterResource(R.drawable.empty_clock), null, Modifier.size(84.dp, 56.dp))
                 Text("Belum ada pemakaian yang tercatat hari ini.", style = MaterialTheme.typography.bodyMedium,
                     color = ParentColors.TextMuted, modifier = Modifier.weight(1f))
             } else {

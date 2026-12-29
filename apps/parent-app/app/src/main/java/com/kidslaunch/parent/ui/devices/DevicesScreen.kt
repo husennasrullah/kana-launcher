@@ -1,6 +1,6 @@
 package com.kidslaunch.parent.ui.devices
 
-import com.kidslaunch.parent.ui.common.ParentTopBar
+import com.kidslaunch.parent.R
 import androidx.compose.material3.*
 import androidx.compose.material.icons.filled.MoreVert
 import com.kidslaunch.parent.ui.common.*
@@ -92,6 +92,7 @@ fun DevicesScreen(
                     EmptyPanel(
                         "Belum ada HP anak yang terhubung",
                         "Buat kode di sini, lalu masukkan di Kana Launcher di HP anak.",
+                        illustration = R.drawable.empty_child,
                         actionLabel = "Hubungkan HP anak", onAction = onAdd,
                     )
                 }
