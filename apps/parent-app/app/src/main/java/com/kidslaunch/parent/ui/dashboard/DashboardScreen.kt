@@ -6,11 +6,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -20,8 +18,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -44,10 +40,7 @@ fun DashboardScreen(
     onDeviceClick: (String) -> Unit,
     onAddDevice: () -> Unit,
     onRetry: () -> Unit,
-    onOpenSchedule: (String) -> Unit,
-    onOpenApps: (String) -> Unit,
     onOpenRemote: (String) -> Unit,
-    onOpenMissions: (String) -> Unit,
     onOpenReport: (String) -> Unit,
     modifier: Modifier = Modifier,
     parentName: String? = null,
@@ -93,9 +86,9 @@ fun DashboardScreen(
                         item(key = "device-$id") {
                             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                                 DeviceCard(selected, now, { onDeviceClick(id) })
-                                DeviceShortcuts(
-                                    onSchedule = { onOpenSchedule(id) }, onApps = { onOpenApps(id) },
-                                    onRemote = { onOpenRemote(id) }, onMissions = { onOpenMissions(id) },
+                                ActionCard(
+                                    "Kontrol jarak jauh", Icons.Default.Lock, ParentColors.Mint,
+                                    Modifier.fillMaxWidth(), onClick = { onOpenRemote(id) },
                                 )
                                 if (selected.status != null || selected.topApp != null) {
                                     DailyActivity(selected.topApp, selected.topIcon) { onOpenReport(id) }
@@ -167,26 +160,6 @@ private fun DashboardHeading(name: String?, date: LocalDate, onNotifications: ((
                 Icon(Icons.Default.Notifications, "Notifikasi", tint = ParentColors.TextMuted)
             }
         }
-    }
-}
-
-@Composable
-private fun DeviceShortcuts(
-    onSchedule: () -> Unit,
-    onApps: () -> Unit,
-    onRemote: () -> Unit,
-    onMissions: () -> Unit,
-) {
-    val appsIcon = ImageVector.vectorResource(R.drawable.ic_app_grid)
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        ActionPair(
-            first = { ActionCard("Atur jadwal", Icons.Default.DateRange, ParentColors.Sky, it, onClick = onSchedule) },
-            second = { ActionCard("Kelola aplikasi", appsIcon, ParentColors.Peach, it, onClick = onApps) },
-        )
-        ActionPair(
-            first = { ActionCard("Kontrol jarak jauh", Icons.Default.Lock, ParentColors.Mint, it, onClick = onRemote) },
-            second = { ActionCard("Misi & hadiah", Icons.Default.Star, ParentColors.Butter, it, onClick = onMissions) },
-        )
     }
 }
 

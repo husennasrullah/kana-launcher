@@ -101,6 +101,11 @@ class ReportAndCommandLogicTest {
             "Pesan: Halo",
             commandLabel(cmd(CommandType.SEND_MESSAGE, CommandStatus.PENDING, JsonObject().apply { addProperty("message", "Halo") })),
         )
+        assertEquals("Buka kunci", commandLabel(cmd(CommandType.UNLOCK, CommandStatus.EXECUTED)))
+        assertEquals(
+            "Dibuka dengan PIN di HP anak",
+            commandLabel(cmd(CommandType.UNLOCK, CommandStatus.EXECUTED, JsonObject().apply { addProperty("source", "DEVICE_PIN") })),
+        )
         assertEquals("Sudah dijalankan", statusLabel(CommandStatus.EXECUTED))
         assertEquals("Menunggu HP anak", statusLabel(CommandStatus.PENDING))
     }

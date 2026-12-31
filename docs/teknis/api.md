@@ -56,6 +56,7 @@ Auth: **–** tanpa token, **Ortu** access token orang tua, **Anak** device toke
 | GET | `/devices/:deviceId/commands` | Ortu | 20 perintah terakhir |
 | GET | `/device/commands/pending` | Anak | Perintah yang belum dijalankan |
 | PATCH | `/device/commands/:commandId/ack` | Anak | Laporkan hasil perintah |
+| POST | `/device/commands/local-unlock` | Anak | Lapor kunci dibuka dengan PIN di HP anak. Body `{ "lockSequence" }`. Dicatat sebagai `UNLOCK` berstatus `EXECUTED` dengan payload `{ "source": "DEVICE_PIN" }`. Diabaikan bila sudah ada perintah kunci atau buka kunci dengan nomor urut lebih besar |
 | POST | `/device/blocked-attempt` | Anak | Lapor percobaan membuka aplikasi terblokir |
 | POST | `/device/request-time` | Anak | Minta tambahan waktu |
 | GET | `/subscription/prices` | – | Harga 30 hari |

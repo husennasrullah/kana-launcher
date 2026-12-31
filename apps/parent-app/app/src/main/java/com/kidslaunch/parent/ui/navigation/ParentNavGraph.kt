@@ -155,10 +155,7 @@ fun ParentNavGraph(loggedIn: Boolean) {
                     onDeviceClick = { navController.navigate(Screen.DeviceDetail.route(it)) },
                     onAddDevice = { navController.navigate(Screen.Pairing.route) },
                     onRetry = vm::retry,
-                    onOpenSchedule = { navController.navigate(Screen.ScreenTime.route(it)) },
-                    onOpenApps = { navController.navigate(Screen.Whitelist.route(it)) },
                     onOpenRemote = { navController.navigate(Screen.RemoteControl.route(it)) },
-                    onOpenMissions = { navController.navigate(Screen.Missions.route(it)) },
                     onOpenReport = { navController.navigate(Screen.DeviceReport.route(it)) },
                     parentName = parentName,
                     onNotifications = { navController.navigate(Screen.Notifications.route) },
@@ -204,7 +201,6 @@ fun ParentNavGraph(loggedIn: Boolean) {
                 val state by vm.state.collectAsState()
                 PollWhileStarted(DASHBOARD_POLL_MS) { vm.refresh() }
                 DevicesScreen(
-                    onFamily = { navController.navigate(Screen.Family.route) },
                     state = state,
                     onOpen = { navController.navigate(Screen.DeviceDetail.route(it)) },
                     onAdd = { navController.navigate(Screen.Pairing.route) },
@@ -242,6 +238,7 @@ fun ParentNavGraph(loggedIn: Boolean) {
                     onLogout = vm::logout,
                     onRetry = vm::load,
                     onMessageShown = vm::messageShown,
+                    onOpenFamily = { navController.navigate(Screen.Family.route) },
                 )
             }
 

@@ -56,6 +56,7 @@ fun SettingsScreen(
     onLogout: () -> Unit,
     onRetry: () -> Unit,
     onMessageShown: () -> Unit,
+    onOpenFamily: () -> Unit = {},
 ) {
     val snackbar = remember { SnackbarHostState() }
     var dialog by remember { mutableStateOf(Dialog.None) }
@@ -93,6 +94,7 @@ fun SettingsScreen(
                 }
                 SectionLabel("Akun & Keamanan", Modifier.padding(top = 8.dp))
                 FeatureRow(Icons.Default.Star, "Paket ${tierLabel(profile.subscriptionTier)}", "Lihat manfaat dan kelola langganan", onOpenSubscription, container = ParentColors.Butter)
+                FeatureRow(Icons.Default.Face, "Akses keluarga", "Undang pasangan atau pengasuh ikut memantau", onOpenFamily, container = ParentColors.Mint)
                 FeatureRow(Icons.Default.Lock, "Ganti password", "Jaga keamanan akun keluarga", { if (!state.busy) dialog = Dialog.Password }, container = ParentColors.Sky)
                 ParentButton(onClick = { dialog = Dialog.Logout }, enabled = !state.busy, tone = ButtonTone.Danger,
                     modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {

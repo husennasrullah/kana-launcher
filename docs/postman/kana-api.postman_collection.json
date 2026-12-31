@@ -1886,6 +1886,56 @@
             }
           },
           "response": []
+        },
+        {
+          "name": "HP anak: lapor kunci dibuka dengan PIN",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/device/commands/local-unlock",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "device",
+                "commands",
+                "local-unlock"
+              ]
+            },
+            "description": "Dipanggil setelah PIN orang tua membuka kunci jarak jauh di HP anak. lockSequence adalah nomor urut perintah kunci terakhir di HP anak. Diabaikan bila sudah ada perintah kunci atau buka kunci yang lebih baru.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{deviceToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lockSequence\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
         }
       ]
     },

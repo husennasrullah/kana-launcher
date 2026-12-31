@@ -137,13 +137,13 @@ private fun ReviewScreen(initial: String) {
                         DeviceOverview(child.copy(id = "preview-child-2", deviceName = "Salsa Putri", lastSeenAt = null),
                             ScreenTimeStatus(0, null), null),
                     )),
-                    { screen = "detail" }, { screen = "pairing" }, {}, { screen = "schedule" }, { screen = "whitelist" },
-                    onOpenRemote = { screen = "remote" }, onOpenMissions = { screen = "missions" },
+                    { screen = "detail" }, { screen = "pairing" }, {},
+                    onOpenRemote = { screen = "remote" },
                     onOpenReport = { screen = "report" },
                     parentName = "Ortu Uji", onNotifications = { screen = "notifications" },
                 )
-                "empty" -> DashboardScreen(DashboardUiState(loading = false), {}, { screen = "pairing" }, {}, { screen = "schedule" }, { screen = "whitelist" }, {}, {}, {})
-                "error" -> DashboardScreen(DashboardUiState(loading = false, error = "Tidak bisa terhubung ke server. Cek koneksi internet."), {}, {}, {}, { screen = "schedule" }, { screen = "whitelist" }, {}, {}, {})
+                "empty" -> DashboardScreen(DashboardUiState(loading = false), {}, { screen = "pairing" }, {}, {}, {})
+                "error" -> DashboardScreen(DashboardUiState(loading = false, error = "Tidak bisa terhubung ke server. Cek koneksi internet."), {}, {}, {}, {}, {})
                 "devices" -> DevicesScreen(DevicesUiState(false, listOf(child)), { screen = "detail" }, { screen = "pairing" }, { _, _ -> }, {}, {}, {})
                 "detail" -> DeviceDetailScreen(DeviceDetailUiState(false, detail), back, {}, { screen = "whitelist" }, { screen = "schedule" }, { screen = "report" }, { screen = "remote" })
                 "notifications" -> NotificationsScreen(

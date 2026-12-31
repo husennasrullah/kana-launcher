@@ -3,6 +3,7 @@ package com.kidslaunch.launcher.data.remote
 import com.kidslaunch.shared.*
 import com.kidslaunch.launcher.data.remote.dto.ApiResponse
 import com.kidslaunch.launcher.data.remote.dto.BlockedAttemptRequest
+import com.kidslaunch.launcher.data.remote.dto.LocalUnlockRequest
 import com.kidslaunch.launcher.data.remote.dto.PairRequest
 import com.kidslaunch.launcher.data.remote.dto.PairResponse
 import com.kidslaunch.launcher.data.remote.dto.CommandAck
@@ -63,6 +64,10 @@ interface ApiService {
 
     @PATCH("device/commands/{commandId}/ack")
     suspend fun ackCommand(@Path("commandId") commandId: String, @Body result: CommandAck): ApiResponse<Unit>
+
+    /** Orang tua membuka kunci jarak jauh dengan PIN di HP anak. */
+    @POST("device/commands/local-unlock")
+    suspend fun reportLocalUnlock(@Body body: LocalUnlockRequest): ApiResponse<Unit>
 
     @POST("device/blocked-attempt")
     suspend fun reportBlockedAttempt(@Body body: BlockedAttemptRequest): ApiResponse<Unit>

@@ -20,6 +20,7 @@ import com.kidslaunch.launcher.data.local.datastore.PairingInfo
 import com.kidslaunch.launcher.data.local.entity.WhitelistedAppEntity
 import com.kidslaunch.launcher.data.remote.ApiService
 import com.kidslaunch.launcher.data.remote.dto.BlockedAttemptRequest
+import com.kidslaunch.launcher.data.remote.dto.LocalUnlockRequest
 import com.kidslaunch.launcher.data.remote.dto.PairRequest
 import com.kidslaunch.launcher.data.remote.dto.RemoteCommandDto
 import com.kidslaunch.launcher.data.remote.dto.UpdateFcmTokenRequest
@@ -238,8 +239,22 @@ class KidsRepository @Inject constructor(
         Unit
     }.also { handleAuthFailure(it) }
 
+    /** PIN orang tua benar saat HP dikunci jarak jauh: buka di HP ini, lalu kabari server agar Kana Parent ikut berubah. */
+    suspend fun unlockLocally() {
+        settings.unlockLocally()
+        reportLocalUnlock()
+    }
+
+    /** Dicoba lagi tiap pengambilan perintah bila sebelumnya gagal (mis. HP anak offline). */
+    private suspend fun reportLocalUnlock(): Result<Unit> = safeCall {
+        val sequence = settings.pendingUnlockReport() ?: return@safeCall
+        api.reportLocalUnlock(LocalUnlockRequest(sequence))
+        settings.clearUnlockReport()
+    }.also { handleAuthFailure(it) }
+
     /** Fallback bila FCM tidak sampai: ambil command PENDING/DELIVERED lalu eksekusi berurutan. */
     suspend fun pollPendingCommands(): Result<Int> = safeCall {
+        reportLocalUnlock()
         val pending: List<RemoteCommandDto> = api.getPendingCommands().data.orEmpty()
         var executed = 0
         for (cmd in pending) {

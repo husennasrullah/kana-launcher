@@ -29,7 +29,8 @@ fun commandLabel(c: RemoteCommandDto): String = runCatching { label(c) }.getOrDe
 
 private fun label(c: RemoteCommandDto): String = when (c.commandType) {
     CommandType.LOCK_NOW -> "Kunci HP"
-    CommandType.UNLOCK -> "Buka kunci"
+    CommandType.UNLOCK ->
+        if (c.payload?.get("source")?.asString == "DEVICE_PIN") "Dibuka dengan PIN di HP anak" else "Buka kunci"
     CommandType.SEND_MESSAGE -> "Pesan: ${c.payload?.get("message")?.asString.orEmpty()}"
     CommandType.EXTEND_TIME -> "Tambah waktu ${c.payload?.get("minutes")?.asInt ?: "?"} menit"
     CommandType.BLOCK_APP -> "Blokir ${c.payload?.get("packageName")?.asString.orEmpty()}"

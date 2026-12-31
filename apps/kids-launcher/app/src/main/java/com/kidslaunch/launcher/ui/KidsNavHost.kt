@@ -45,6 +45,7 @@ import com.kidslaunch.launcher.ui.pairing.PairingViewModel
 import com.kidslaunch.launcher.ui.pairing.PinSetupScreen
 import com.kidslaunch.launcher.ui.pairing.PinSetupViewModel
 import com.kidslaunch.launcher.ui.setup.UsageAccessScreen
+import com.kidslaunch.launcher.ui.unlock.ParentLockChoiceDialog
 import com.kidslaunch.launcher.ui.unlock.ParentMessageDialog
 import com.kidslaunch.launcher.ui.unlock.ParentUnlockDialog
 import com.kidslaunch.launcher.ui.unlock.ParentUnlockViewModel
@@ -69,6 +70,7 @@ fun KidsNavHost(
     val requestState by rootViewModel.requestState.collectAsStateWithLifecycle()
 
     var showUnlock by rememberSaveable { mutableStateOf(false) }
+    var showLockChoice by rememberSaveable { mutableStateOf(false) }
     // Tiap dialog dibuka memakai ViewModel baru supaya state "unlocked" sebelumnya tidak terbawa
     var unlockSession by rememberSaveable { mutableIntStateOf(0) }
 
@@ -179,8 +181,26 @@ fun KidsNavHost(
                 onCancel = { showUnlock = false },
                 onUnlocked = {
                     showUnlock = false
-                    if (root.needsRelink) rootViewModel.startRelink() else onParentUnlocked()
+                    when {
+                        root.needsRelink -> rootViewModel.startRelink()
+                        root.remoteLocked -> showLockChoice = true
+                        else -> onParentUnlocked()
+                    }
                 },
+            )
+        }
+
+        if (showLockChoice) {
+            ParentLockChoiceDialog(
+                onUnlock = {
+                    showLockChoice = false
+                    rootViewModel.unlockRemotely()
+                },
+                onSettings = {
+                    showLockChoice = false
+                    onParentUnlocked()
+                },
+                onCancel = { showLockChoice = false },
             )
         }
 

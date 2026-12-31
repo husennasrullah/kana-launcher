@@ -88,6 +88,8 @@ data class RemoteCommandDto(
 
 data class BlockedAttemptRequest(val packageName: String)
 
+data class LocalUnlockRequest(val lockSequence: Int)
+
 // Full snapshot of launchable applications installed on this child device.
 data class InstalledAppDto(val packageName: String, val appName: String)
 data class SyncInstalledAppsRequest(val apps: List<InstalledAppDto>)

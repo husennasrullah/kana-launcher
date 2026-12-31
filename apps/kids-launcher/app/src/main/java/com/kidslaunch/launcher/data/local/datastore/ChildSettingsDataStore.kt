@@ -202,6 +202,24 @@ class ChildSettingsDataStore @Inject constructor(
         store.edit { it[KEY_LAST_SYNC_AT] = epochMillis }
     }
 
+    /**
+     * Buka kunci jarak jauh dari HP anak sendiri, setelah PIN orang tua benar.
+     * Nomor urut kunci terakhir disimpan sampai berhasil dilaporkan ke server.
+     */
+    suspend fun unlockLocally() {
+        store.edit {
+            it[KEY_REMOTE_LOCKED] = false
+            it[KEY_UNLOCK_REPORT] = it[lastLockSequence] ?: 0
+        }
+    }
+
+    /** Nomor urut kunci yang dibuka lokal dan belum dilaporkan; null bila tidak ada. */
+    suspend fun pendingUnlockReport(): Int? = store.data.first()[KEY_UNLOCK_REPORT]
+
+    suspend fun clearUnlockReport() {
+        store.edit { it.remove(KEY_UNLOCK_REPORT) }
+    }
+
     /** Hapus semua data (hanya saat server memastikan device dihapus orang tua). */
     suspend fun clearAll() {
         store.edit { it.clear() }
@@ -257,6 +275,7 @@ class ChildSettingsDataStore @Inject constructor(
         private val KEY_PIN_LOCKED_UNTIL = longPreferencesKey("pin_locked_until")
         private val KEY_PENDING_MESSAGE = stringPreferencesKey("pending_message")
         private val KEY_REMOTE_LOCKED = booleanPreferencesKey("remote_locked")
+        private val KEY_UNLOCK_REPORT = intPreferencesKey("unlock_report_sequence")
         private val KEY_EXTRA_MINUTES = intPreferencesKey("extra_minutes")
         private val KEY_EXTRA_DATE = stringPreferencesKey("extra_minutes_date")
         private val KEY_BLOCKED = stringSetPreferencesKey("blocked_packages")

@@ -38,6 +38,7 @@ data class RootUiState(
     val protectionActive: Boolean = false,
     /** Server menolak token device; orang tua perlu menghubungkan ulang (setelah PIN). */
     val needsRelink: Boolean = false,
+    val remoteLocked: Boolean = false,
 ) {
     /** Tombol kunci orang tua hanya tampil setelah setup selesai. */
     val showParentLock: Boolean
@@ -133,7 +134,7 @@ class KidsRootViewModel @Inject constructor(
     ) { paired, pinHash, remoteLocked, screenTime, access ->
         val destination = resolveKidsRoute(paired, pinHash, access.usage, access.home, remoteLocked, screenTime,
             access.protection, access.basic, access.relinking)
-        RootUiState(destination, screenTime, access.protection, access.needsRelink)
+        RootUiState(destination, screenTime, access.protection, access.needsRelink, remoteLocked)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RootUiState())
 
     /** Pesan dari orang tua yang belum dibaca; null = tidak ada. */
@@ -142,6 +143,11 @@ class KidsRootViewModel @Inject constructor(
 
     private val _requestState = MutableStateFlow(RequestState.IDLE)
     val requestState: StateFlow<RequestState> = _requestState.asStateFlow()
+
+    /** Panggil hanya setelah PIN benar. */
+    fun unlockRemotely() {
+        viewModelScope.launch { repository.unlockLocally() }
+    }
 
     fun dismissMessage() {
         viewModelScope.launch { settings.clearPendingMessage() }

@@ -1,6 +1,6 @@
 import { change, activeFamily } from '../family/access';
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { CommandStatus, Prisma } from '@prisma/client';
+import { CommandStatus, CommandType, Prisma } from '@prisma/client';
 import { AuthUser } from '../auth/auth.types';
 import { REMOTE_CONTROL_ALLOWED_BY_TIER } from '../common/constants/subscription-limits';
 import { PrismaService } from '../common/prisma/prisma.service';
@@ -150,6 +150,36 @@ export class CommandsService {
     return pending.flatMap(({ memberId, ...command }) =>
       !memberId || allowed.some((m) => m.id === memberId) ? [command] : [],
     );
+  }
+
+  /**
+   * Orang tua membuka kunci langsung di HP anak dengan PIN. Dicatat sebagai UNLOCK yang sudah EXECUTED
+   * supaya riwayat di Kana Parent sinkron. Diabaikan bila sudah ada perintah kunci atau buka kunci yang
+   * lebih baru dari [lockSequence], agar laporan yang terlambat tidak menimpa perintah orang tua.
+   */
+  async recordLocalUnlock(deviceId: string, lockSequence: number): Promise<void> {
+    const newer = await this.prisma.remoteCommand.findFirst({
+      where: {
+        childDeviceId: deviceId,
+        commandType: { in: [CommandType.LOCK_NOW, CommandType.UNLOCK] },
+        sequence: { gt: lockSequence },
+      },
+      select: { id: true },
+    });
+    if (!newer) {
+      const now = new Date();
+      await this.prisma.remoteCommand.create({
+        data: {
+          childDeviceId: deviceId,
+          commandType: CommandType.UNLOCK,
+          payload: { source: 'DEVICE_PIN' },
+          status: CommandStatus.EXECUTED,
+          deliveredAt: now,
+          executedAt: now,
+        },
+      });
+    }
+    await this.devices.touchLastSeen(deviceId);
   }
 
   /** Idempotent: ack ulang pada command yang sudah EXECUTED tetap sukses. */
